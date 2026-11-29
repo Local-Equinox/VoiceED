@@ -3,11 +3,19 @@ from fastapi.security import OAuth2PasswordBearer
 from gotrue.errors import AuthApiError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import (
+    BaseModel,
+    EmailStr,
+    Field,
+    StringConstraints,
+    TypeAdapter,
+    ValidationError,
+)
 from datetime import timedelta, datetime, timezone
 import hashlib
 import hmac
-from typing import Optional
+import logging
+from typing import Annotated, Optional
 import uuid
 
 from app.database import get_db
@@ -23,6 +31,7 @@ from app.schemas import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/login")
 
@@ -30,6 +39,16 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/lo
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
+
+class IdentifierLoginRequest(BaseModel):
+    identifier: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)
+    ]
+    password: str
+
+
+email_adapter = TypeAdapter(EmailStr)
 
 
 class TokenResponse(BaseModel):
@@ -104,22 +123,49 @@ async def get_current_super_admin_user(
 
 @router.post("/login", response_model=TokenResponse)
 async def login(
-    response: Response, form_data: LoginRequest, db: AsyncSession = Depends(get_db)
+    response: Response,
+    form_data: LoginRequest | IdentifierLoginRequest,
+    db: AsyncSession = Depends(get_db),
 ):
-    """Login endpoint - uses Supabase Auth."""
-    # Authenticate with Supabase
+    """Authenticate an email address or school ID using Supabase Auth."""
+    invalid_credentials = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid email, school ID or password, or email not confirmed",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    school_profile = None
+    if isinstance(form_data, LoginRequest):
+        email = form_data.email
+    else:
+        try:
+            email = email_adapter.validate_python(form_data.identifier)
+        except ValidationError:
+            if len(form_data.identifier) > 50:
+                raise invalid_credentials from None
+            result = await db.execute(
+                select(Profile.id, Profile.email).where(Profile.school_id == form_data.identifier)
+            )
+            school_profile = result.one_or_none()
+            if school_profile is None:
+                raise invalid_credentials from None
+            email = school_profile.email
+
     try:
-        supabase_user = await auth_service.sign_in(form_data.email, form_data.password)
-    except (AuthApiError, ValueError) as exc:
-        raise HTTPException(
-            status_code=401, detail="Invalid email or password, or email not confirmed"
-        ) from exc
-    if not supabase_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        supabase_user = await auth_service.sign_in(email, form_data.password)
+    except AuthApiError as exc:
+        if exc.status == 429:
+            raise HTTPException(status_code=429, detail="Too many login attempts") from None
+        if exc.status >= 500:
+            logger.warning("Authentication provider returned HTTP %s", exc.status)
+            raise HTTPException(status_code=502, detail="Authentication unavailable") from None
+        raise invalid_credentials from None
+    except ValueError:
+        raise invalid_credentials from None
+    if not supabase_user or (
+        school_profile is not None and str(supabase_user.id) != str(school_profile.id)
+    ):
+        raise invalid_credentials
 
     # Ensure profile exists in local database
     profile = await profile_service.ensure_profile_exists(

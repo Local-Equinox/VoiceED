@@ -497,6 +497,7 @@ class SharedMaterialCreate(SharedMaterialBase):
 
 class SharedMaterialResponse(SharedMaterialBase):
     id: str
+    filename: Optional[str] = None
     user_id: Optional[str] = None
     uploader_name: Optional[str] = None
     download_count: int = 0

@@ -1521,6 +1521,9 @@ class ShareService:
     async def upload_material(
         self, db, data, user_id, content, filename, mime_type, is_anonymous=False
     ):
+        filename = filename.replace("\\", "/").rsplit("/", 1)[-1]
+        if len(filename) > 255:
+            raise ValueError("Use a filename of 255 characters or fewer.")
         extension = Path(filename).suffix.lower()
         if (
             extension not in self.ALLOWED_TYPES
@@ -1551,6 +1554,10 @@ class ShareService:
                 description=data.get("description"),
                 file_url=url,
                 file_type=mime_type,
+                storage_bucket=settings.SUPABASE_STORAGE_BUCKET,
+                storage_path=path,
+                filename=filename,
+                file_size=len(content),
                 user_id=user_id,
                 is_anonymous=is_anonymous,
             )

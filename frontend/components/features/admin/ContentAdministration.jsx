@@ -6,6 +6,7 @@ import { Navbar, Footer } from '@/components/shared';
 import { useAuthContext } from '@/context/AuthContext';
 import { useModals } from '@/components/shared/GlobalModals';
 import { adminService } from '@/services/admin';
+import { downloadMaterial } from '@/lib/downloadMaterial';
 import RichBody from '@/components/features/inspire/RichBody';
 import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import styles from '@/app/admin/admin.module.css';
@@ -133,6 +134,15 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
     } catch (error) { if (sequence === detailSequence.current && previewRequest === previewSequence.current) setPreview({ file, error: error.message }); }
   }
   function closePreview() { previewSequence.current++; setPreview(null); }
+  async function downloadResource(resource) {
+    setDetailError('');
+    try {
+      const blob = await adminService.resourceFile(resource.id);
+      if (identity.current === session) downloadMaterial(blob, resource);
+    } catch {
+      if (identity.current === session) setDetailError('Unable to download this file. Please try again.');
+    }
+  }
   const changeFilter = (key, value) => setFilters(previous => ({ ...previous, [key]: value, page: 1 }));
   return <>
     <NotificationToasts notifications={notifications} onDismiss={dismiss} />
@@ -156,7 +166,7 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
           {detailLoading && <p role="status">Loading review…</p>}{detailError && <p role="alert">{detailError}</p>}
           {visibleDetail && <><h2>{visibleDetail.title}</h2><p>{visibleDetail.kind} #{visibleDetail.id} · {visibleDetail.author} · {new Date(visibleDetail.created_at).toLocaleString()}</p><RichBody body={visibleDetail.body} fallback={visibleDetail.text || ''} />
             {visibleDetail.parent && <a href={`/admin/content/${visibleDetail.parent.kind}/${visibleDetail.parent.id}`}>Review parent post</a>}
-            {visibleDetail.file_url && <a href={visibleDetail.file_url} target="_blank" rel="noopener noreferrer">Open resource file</a>}
+            {visibleDetail.file_url && <button type="button" className="btn btn--secondary" onClick={() => downloadResource(visibleDetail)}>Download resource file</button>}
             {visibleDetail.attachments?.map(file => <button type="button" key={file.id} className="btn btn--secondary" onClick={() => attachment(file)}>{file.filename}</button>)}
 
             {visibleDetail.removed_at ? <p>Removed on {new Date(visibleDetail.removed_at).toLocaleString()}.</p> : <form onSubmit={remove} className={styles.removal}>

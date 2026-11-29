@@ -56,10 +56,8 @@ export default function AuthCallbackPage() {
             ? next
             : `/complete-profile?next=${encodeURIComponent(next)}`
         );
-      } catch (err) {
-        window.location.replace(
-          `/login?error=${encodeURIComponent(err instanceof Error ? err.message : 'Authentication failed')}`
-        );
+      } catch {
+        window.location.replace('/login?error=google');
       }
     };
     handleAuthCallback().finally(() => setPending(false));

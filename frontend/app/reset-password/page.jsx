@@ -44,8 +44,8 @@ export default function ResetPassword() {
       setValid(true);
       setMessage('Enter your new password.');
     };
-    validate().catch(async (err) => {
-      setMessage(err.message);
+    validate().catch(async () => {
+      setMessage('This recovery link is invalid or expired. Request a new link.');
       await recovery.auth.signOut({ scope: 'local' });
     }).finally(() => setValidating(false));
   }, []);
@@ -87,8 +87,10 @@ export default function ResetPassword() {
       setValid(false);
       setMessage('Password updated. Redirecting to login...');
       window.location.replace('/login?reset=success');
-    } catch (err) {
-      setMessage(err.message);
+    } catch {
+      setMessage(changed.current
+        ? 'Password updated, but existing sessions could not be revoked. Please retry or contact support.'
+        : 'Unable to update your password. Please try again.');
     } finally {
       setBusy(false);
     }

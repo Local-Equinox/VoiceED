@@ -4,7 +4,7 @@ import { authFetch } from '@/lib/authFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
-async function request(endpoint, options = {}) {
+async function request(endpoint, options = {}, read = response => response.json()) {
   const token =
     typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
 
@@ -33,7 +33,7 @@ async function request(endpoint, options = {}) {
     return {};
   }
 
-  return response.json();
+  return read(response);
 }
 
 export const shareService = {
@@ -64,6 +64,10 @@ export const shareService = {
 
   async recordDownload(materialId) {
     return request(`/share/materials/${materialId}/download`, { method: 'POST' });
+  },
+
+  async getFile(materialId, options) {
+    return request(`/share/materials/${materialId}/file`, options, response => response.blob());
   },
 
   async deleteMaterial(materialId) {

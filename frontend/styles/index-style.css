@@ -2226,6 +2226,11 @@ body.pink-theme {
 }
 
 /* Registration Container Styles */
+.main-content > .container:has(> .register-container),
+.register-container > .register-card {
+  min-width: 0;
+}
+
 .register-container {
   display: flex;
   justify-content: center;
@@ -3805,7 +3810,7 @@ body.orange-theme .notification-header {
 
 .wellness-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
   gap: 2rem;
 }
 
@@ -3976,6 +3981,7 @@ body.orange-theme .notification-header {
 }
 
 .journal-input {
+  min-width: 0;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(0, 212, 255, 0.3);
   border-radius: 8px;
@@ -4028,6 +4034,7 @@ body.orange-theme .notification-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
   margin-bottom: 0.5rem;
 }
@@ -4061,6 +4068,7 @@ body.orange-theme .notification-header {
   font-size: 0.95rem;
   line-height: 1.6;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .card-header {
@@ -4361,7 +4369,7 @@ body.orange-theme .notification-header {
 /* Responsive Design */
 @media (max-width: 768px) {
   .wellness-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .wellness-hero h2 {
@@ -4703,11 +4711,13 @@ body.orange-theme .notification-header {
 
 .add-goal-input-group {
   display: flex;
+  align-items: stretch;
   gap: 0.75rem;
 }
 
 .custom-goal-input {
   flex: 1;
+  min-width: 0;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(0, 212, 255, 0.3);
   border-radius: 8px;
@@ -4726,8 +4736,8 @@ body.orange-theme .notification-header {
   background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
   border: none;
   border-radius: 8px;
-  width: 45px;
-  height: 45px;
+  flex: 0 0 45px;
+  min-height: 45px;
   color: var(--primary-dark);
   font-size: 1.2rem;
   cursor: pointer;
@@ -4754,6 +4764,19 @@ body.orange-theme .notification-header {
 
 .goal-item:hover {
   background: rgba(0, 212, 255, 0.05);
+}
+
+.goal-label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.goal-label .goal-checkbox {
+  flex-shrink: 0;
 }
 
 .goal-checkbox {
@@ -5970,10 +5993,21 @@ body.orange-theme .notification-header {
 @media (max-width: 768px) {
   .inspireED-layout {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .inspireED-sidebar {
     width: 100%;
+    margin-left: 0;
+  }
+
+  .inspireED-content .content-container {
+    padding: 1rem;
+  }
+
+  .inspireED-content .search-bar,
+  .inspireED-content .search-input {
+    max-width: 100%;
   }
 
   .sidebar-nav {
@@ -6019,7 +6053,7 @@ body.orange-theme .notification-header {
 /* Stories Grid */
 .stories-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
   gap: 1.25rem;
   margin-bottom: 1.5rem;
 }
@@ -6140,7 +6174,7 @@ body.orange-theme .notification-header {
 /* Kudos Wall */
 .kudos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
   gap: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -6210,7 +6244,7 @@ body.orange-theme .notification-header {
 /* Milestones */
 .milestones-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 1.25rem;
 }
 
@@ -6828,7 +6862,7 @@ body.orange-theme .notification-progress {
 
 .resource-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
   gap: 1.5rem;
 }
 
@@ -6909,11 +6943,13 @@ body.orange-theme .notification-progress {
   padding: 0.5rem 0.75rem;
   color: var(--text-primary);
   font-size: 0.85rem;
+  font-family: inherit;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s ease;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.25rem;
 }
 
@@ -7630,7 +7666,9 @@ body.orange-theme .notification-progress {
 
   .login-button,
   .google-button {
-    padding: 0.875rem 1.25rem;
+    min-height: 44px;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
   }
 }
 

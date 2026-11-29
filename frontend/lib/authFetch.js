@@ -7,11 +7,14 @@ export async function refreshApiSession() {
       .then(async (response) => {
         if (!response.ok) {
           if ([401, 403].includes(response.status)) {
+            const hadSession = Boolean(localStorage.getItem('access_token'));
             localStorage.removeItem('access_token');
-            if (typeof window !== 'undefined')
+            if (typeof window !== 'undefined') {
+              if (hadSession) sessionStorage.setItem('voiceed:session-expired', 'true');
               window.dispatchEvent?.(new Event('voiceed:session-expired'));
+            }
           }
-          throw new Error('Your session expired. Please sign in again.');
+          throw new Error('Your session has expired. Please log in again.');
         }
         const data = await response.json();
         localStorage.setItem('access_token', data.access_token);

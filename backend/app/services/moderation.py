@@ -341,6 +341,7 @@ async def detail(db, kind, identity):
     if kind == "resource":
         result.update(
             file_url=row.file_url,
+            filename=row.filename,
             file_type=row.file_type,
             subject=row.subject,
             download_count=row.download_count,

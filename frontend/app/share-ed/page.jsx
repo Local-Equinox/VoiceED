@@ -7,10 +7,12 @@ import { Navbar, Footer } from '@/components/shared';
 import { useAuth } from '@/hooks';
 import { useModals } from '@/components/shared/GlobalModals';
 import { shareService } from '@/services/share';
+import { downloadMaterial } from '@/lib/downloadMaterial';
 import './share.css';
 
 const PAGE_SIZE = 6;
 const fileFormat = material => material.file_url.split('?')[0].split('.').pop().toLowerCase();
+const canPreview = material => ['application/pdf', 'image/png', 'image/jpeg'].includes(material.file_type);
 const resourceType = material => material.file_type.startsWith('image/') ? 'image'
   : /powerpoint|presentation/.test(material.file_type) ? 'presentation' : 'document';
 
@@ -46,6 +48,7 @@ export default function ShareEd() {
   const identity = useRef(currentUser?.id);
   identity.current = currentUser?.id;
   const [preview, setPreview] = useState(null);
+  const [previewFile, setPreviewFile] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -115,9 +118,26 @@ export default function ShareEd() {
   };
   useEffect(() => {
     if (!preview) return;
+    const controller = new AbortController();
+    let url;
+    if (canPreview(preview)) {
+      shareService.getFile(preview.id, { signal: controller.signal })
+        .then(blob => {
+          if (controller.signal.aborted) return;
+          url = URL.createObjectURL(blob);
+          setPreviewFile({ id: preview.id, url });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setPreviewFile({ id: preview.id, error: true });
+        });
+    }
     const close = event => { if (event.key === 'Escape') setPreview(null); };
     window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
+    return () => {
+      controller.abort();
+      window.removeEventListener('keydown', close);
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [preview]);
 
   const formats = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'png', 'jpeg'];
@@ -154,14 +174,25 @@ export default function ShareEd() {
       if (identity.current === owner) setUploadError(err.message || 'Upload failed. Please try again.');
     } finally { uploadLock.current = false; setUploading(false); }
   };
-  const recordDownload = async material => {
+  const download = async material => {
     const owner = currentUser?.id;
+    setError('');
+    try {
+      const blob = await shareService.getFile(material.id);
+      if (identity.current !== owner) return;
+      downloadMaterial(blob, material);
+    } catch {
+      if (identity.current === owner) setError('Unable to download this file. Please try again.');
+      return;
+    }
     try {
       const updated = await shareService.recordDownload(material.id);
       if (identity.current !== owner) return;
       setMaterials(previous => previous.map(item => item.id === updated.id ? updated : item));
       if (sort === 'downloads') setRevision(value => value + 1);
-    } catch (err) { if (identity.current === owner) setError(err.message || 'Unable to update the download count.'); }
+    } catch {
+      // The file has already been downloaded.
+    }
   };
 
   return (
@@ -223,8 +254,8 @@ export default function ShareEd() {
                         <p className="resource-uploader">Uploaded by: {material.is_anonymous ? 'Anonymous Student' : material.uploader_name || 'Community member'}</p>
                         <div className="resource-meta"><span>{material.subject}</span><span>{fileFormat(material).toUpperCase()}</span><span><i className="fas fa-download" /> {material.download_count}</span></div>
                         <div className="resource-actions">
-                          <a className="download-btn" href={material.file_url} download target="_blank" rel="noopener noreferrer" onClick={() => recordDownload(material)}><i className="fas fa-download" /> Download</a>
-                          <button type="button" className="preview-btn" onClick={() => setPreview(material)}><i className="fas fa-eye" /> Preview</button>
+                          <button type="button" className="download-btn" onClick={() => download(material)}><i className="fas fa-download" /> Download</button>
+                          <button type="button" className="preview-btn" onClick={() => { setPreviewFile(null); setPreview(material); }}><i className="fas fa-eye" /> Preview</button>
                         </div>
                       </div>
                     </article>)}
@@ -276,10 +307,13 @@ export default function ShareEd() {
         <div className="modal-content preview-modal-content" onClick={event => event.stopPropagation()}>
           <button type="button" className="close-button" aria-label="Close preview" onClick={() => setPreview(null)}>&times;</button>
           <h2>{preview.title}</h2><p>{preview.description}</p>
-          {fileFormat(preview) === 'pdf' ? <div className="preview-container"><iframe src={preview.file_url} title={preview.title} /></div>
-            : resourceType(preview) === 'image' ? <img src={preview.file_url} alt={preview.title} style={{ maxWidth: '100%', maxHeight: '60vh' }} />
-            : <p>This file format opens in its associated application.</p>}
-          <a href={preview.file_url} target="_blank" rel="noopener noreferrer" className="download-btn">Open file</a>
+          {!canPreview(preview) ? <p>Preview is unavailable for this format. Download the file to open it.</p>
+            : previewFile?.error ? <p role="alert">Unable to load this preview. Please try again.</p>
+            : !previewFile?.url ? <p role="status">Loading preview…</p>
+            : preview.file_type === 'application/pdf' ? <div className="preview-container"><iframe src={previewFile.url} title={preview.title} /></div>
+            : <img src={previewFile.url} alt={preview.title} style={{ maxWidth: '100%', maxHeight: '60vh' }} onError={() => setPreviewFile({ error: true })} />}
+          {error && <p role="alert">{error}</p>}
+          <button type="button" className="download-btn" onClick={() => download(preview)}>Download</button>
         </div>
       </div>}
     </>

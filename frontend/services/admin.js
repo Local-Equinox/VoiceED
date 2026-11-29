@@ -1,6 +1,6 @@
 import { authFetch } from '@/lib/authFetch';
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-async function request(path, { method = 'GET', data, signal } = {}) {
+async function request(path, { method = 'GET', data, signal, binary = false } = {}) {
   const token =
     typeof window === 'undefined' ? null : localStorage.getItem('access_token');
   const response = await authFetch(`${API}/admin${path}`, {
@@ -12,6 +12,7 @@ async function request(path, { method = 'GET', data, signal } = {}) {
     },
     ...(data ? { body: JSON.stringify(data) } : {}),
   });
+  if (response.ok && binary) return response.blob();
   const body = await response.json().catch(() => ({}));
   if (!response.ok)
     throw new Error(
@@ -38,4 +39,5 @@ export const adminService = {
     request(`/content/${kind}/${id}/remove`, { method: 'POST', data }),
   audit: (values, options) => request(`/audit?${params(values)}`, options),
   attachment: (id) => request(`/attachments/${id}/access`),
+  resourceFile: (id) => request(`/content/resource/${id}/file`, { binary: true }),
 };
