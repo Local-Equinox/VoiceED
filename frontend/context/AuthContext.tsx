@@ -165,19 +165,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify(identifier.includes('@')
+          ? { email: identifier, password }
+          : { identifier, password }),
+      }).catch(() => {
+        throw new Error('Unable to connect. Please check your internet connection and try again.');
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(
-          Array.isArray(error.detail)
-            ? error.detail.map((item: { msg: string }) => item.msg).join('; ')
-            : error.detail || 'Login failed'
-        );
+        if (response.status === 401)
+          throw new Error('Incorrect email or password. Please try again.');
+        if (response.status === 429)
+          throw new Error('Too many login attempts. Please try again later.');
+        throw new Error('Something went wrong. Please try again later.');
       }
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (typeof data?.access_token !== 'string' || !data.access_token)
+        throw new Error('Something went wrong. Please try again later.');
 
       if (epoch !== authEpoch.current)
         throw new Error('Sign-in was interrupted. Please try again.');
@@ -186,7 +191,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       localStorage.removeItem('refresh_token');
 
-      const profile = await fetchProfile(data.access_token);
+      const profile = await fetchProfile(data.access_token).catch(() => {
+        throw new Error('Something went wrong. Please try again later.');
+      });
       if (!profile) throw new Error('Sign-in was interrupted. Please try again.');
       return profile;
     },
@@ -243,14 +250,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           school_id: userData.schoolId,
           birthday: userData.birthday,
         }),
+      }).catch(() => {
+        throw new Error('Unable to connect. Please check your internet connection and try again.');
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || 'Registration failed');
+        if (response.status === 422)
+          throw new Error('Check the information you entered and try again.');
+        if (response.status === 429)
+          throw new Error('Too many registration attempts. Please try again later.');
+        throw new Error('Unable to create your account. Please check your details or try again later.');
       }
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (!data?.user) throw new Error('Something went wrong. Please try again later.');
 
       return data.user;
     },

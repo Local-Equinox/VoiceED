@@ -106,8 +106,8 @@ export default function RegisterPage() {
       if (error) {
         throw new Error(error.message);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign-up failed. Please try again.");
+    } catch {
+      setError("Unable to sign up with Google. Please try again.");
       setLoading(false);
     }
   }, []);

@@ -130,6 +130,12 @@
   z-index: 2000;
 }
 @media (max-width: 768px) {
+  .mobileOverlay .links > li > .pill.pill {
+    margin-inline: auto;
+    padding: 6px 14px !important;
+    font-size: 0.9375rem;
+  }
+
   .dropdown .menu {
     position: static;
     min-width: 0;

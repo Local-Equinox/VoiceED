@@ -1,24 +1,29 @@
 'use client';
 
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useAuthContext } from '@/context/AuthContext';
 import Link from 'next/link';
 
 export default function LoginPage() {
-  const pathname = usePathname();
   const router = useRouter();
   const { login } = useAuthContext();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
   useBlockingLoading(loading);
 
   useEffect(() => {
-    const message = new URLSearchParams(window.location.search).get('error');
-    if (message) setError(message);
+    const params = new URLSearchParams(window.location.search);
+    if (sessionStorage.getItem('voiceed:session-expired')) {
+      sessionStorage.removeItem('voiceed:session-expired');
+      setError('Your session has expired. Please log in again.');
+    } else if (params.has('error')) {
+      setError('Unable to sign in with Google. Please try again.');
+    }
   }, []);
 
   const handleGoogleLogin = async () => {
@@ -32,7 +37,7 @@ export default function LoginPage() {
       const next = sessionStorage.getItem('shielded_return_url') || '/dashboard';
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo,
@@ -42,10 +47,8 @@ export default function LoginPage() {
       if (error) {
         throw new Error(error.message);
       }
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Google login failed. Please try again.'
-      );
+    } catch {
+      setError('Unable to sign in with Google. Please try again.');
       setLoading(false);
     }
   };
@@ -53,9 +56,21 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const value = identifier.trim();
+    const errors = {};
+    if (!value) errors.identifier = 'Please enter your email address.';
+    else if (value.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+      errors.identifier = 'Please enter a valid email address.';
+    if (!password) errors.password = 'Please enter your password.';
+    setFieldErrors(errors);
+    if (errors.identifier || errors.password) {
+      if (!value && !password) setError('Please enter your email address and password.');
+      e.currentTarget.querySelector(errors.identifier ? '#identifier' : '#password')?.focus();
+      return;
+    }
     setLoading(true);
     try {
-      await login(identifier.trim(), password);
+      await login(value, password);
 
       const returnUrl = sessionStorage.getItem('shielded_return_url');
       if (returnUrl) {
@@ -94,7 +109,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <form id="loginForm" onSubmit={handleSubmit}>
+            <form id="loginForm" noValidate onSubmit={handleSubmit}>
               <div className="input-group">
                 <label htmlFor="identifier" className="input-label">
                   Email or School ID
@@ -107,13 +122,19 @@ export default function LoginPage() {
                     placeholder="Enter your email or school ID"
                     required
                     value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
+                    onChange={(e) => {
+                      setIdentifier(e.target.value);
+                      setFieldErrors(previous => ({ ...previous, identifier: undefined }));
+                    }}
+                    aria-invalid={Boolean(fieldErrors.identifier)}
+                    aria-describedby={fieldErrors.identifier ? 'identifier-error' : undefined}
                     disabled={loading}
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
                   />
                 </div>
+                {fieldErrors.identifier && <p id="identifier-error" className="error-message" role="alert">{fieldErrors.identifier}</p>}
               </div>
 
               <div className="input-group">
@@ -128,11 +149,17 @@ export default function LoginPage() {
                     placeholder="Enter your password"
                     required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setFieldErrors(previous => ({ ...previous, password: undefined }));
+                    }}
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    aria-describedby={fieldErrors.password ? 'password-error' : undefined}
                     disabled={loading}
                     autoComplete="current-password"
                   />
                 </div>
+                {fieldErrors.password && <p id="password-error" className="error-message" role="alert">{fieldErrors.password}</p>}
               </div>
 
               <div className="form-options">

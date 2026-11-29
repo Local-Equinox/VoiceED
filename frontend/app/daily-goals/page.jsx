@@ -69,14 +69,7 @@ export function Activity() {
                     className={`goal-item ${goal.custom ? 'custom-goal' : 'default-goal'}`}
                     key={goal.id}
                   >
-                    <label
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '1rem',
-                        flex: 1,
-                      }}
-                    >
+                    <label className="goal-label">
                       <input
                         type="checkbox"
                         className="goal-checkbox"
@@ -109,6 +102,7 @@ export function Activity() {
                   <input
                     type="text"
                     id="customGoalInput"
+                    aria-label="Custom goal"
                     maxLength={200}
                     value={customText}
                     onChange={(event) => setCustomText(event.target.value)}

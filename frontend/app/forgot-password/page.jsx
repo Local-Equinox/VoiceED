@@ -12,6 +12,7 @@ export default function ForgotPassword() {
   const { setSettingsOpen } = useModals();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   useBlockingLoading(busy);
   const handleLoginClick = () => {
@@ -23,10 +24,11 @@ export default function ForgotPassword() {
     if (busy) return;
     setBusy(true);
     setMessage('');
+    setError('');
     try {
-      setMessage(await requestRecovery(email));
-    } catch (err) {
-      setMessage(err.message);
+      setMessage(await requestRecovery(email.trim()));
+    } catch {
+      setError('Unable to request recovery right now. Please try again later.');
     } finally {
       setBusy(false);
     }
@@ -59,6 +61,7 @@ export default function ForgotPassword() {
                 onSubmit={handleSubmit}
               >
                 {message && <p role="status">{message}</p>}
+                {error && <p className="error-message" role="alert">{error}</p>}
                 <div className="form-field">
                   <label htmlFor="email">Email</label>
                   <input

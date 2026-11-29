@@ -16,7 +16,6 @@ export default function CompleteProfilePage() {
     birthDay: "",
     birthYear: "",
     schoolId: "",
-    gender: "",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -45,7 +44,7 @@ export default function CompleteProfilePage() {
     setError("");
     setSuccess("");
 
-    const { displayName, birthMonth, birthDay, birthYear, schoolId, gender } = formData;
+    const { displayName, birthMonth, birthDay, birthYear, schoolId } = formData;
 
     if (!displayName.trim()) {
       setError("Please enter a display name");
@@ -88,7 +87,6 @@ export default function CompleteProfilePage() {
           display_name: displayName.trim(),
           birthday,
           school_id: schoolId.trim(),
-          gender: gender === "prefer-not-to-say" ? undefined : gender || undefined,
         }),
       });
 
@@ -148,13 +146,6 @@ export default function CompleteProfilePage() {
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 26 }, (_, i) => currentYear - i);
 
-  const genderOptions = [
-    { value: "female", label: "Female" },
-    { value: "male", label: "Male" },
-    { value: "lgbtq+", label: "LGBTQ+" },
-    { value: "prefer-not-to-say", label: "Prefer not to say" },
-  ];
-
   useEffect(() => {
     const next = searchParams.get("next");
     if (next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\")) {
@@ -202,7 +193,6 @@ export default function CompleteProfilePage() {
             <div className="input-group">
               <label htmlFor="birthMonth" className="input-label">Birthday</label>
               <div className="input-wrapper birthday-wrapper">
-                <i className="fas fa-calendar input-icon-left" aria-hidden="true"></i>
                 <div className="birthday-row">
                   <select
                     id="birthMonth"
@@ -266,27 +256,6 @@ export default function CompleteProfilePage() {
                 />
               </div>
               <small className="input-hint">Your unique school identification number.</small>
-            </div>
-
-            <div className="input-group">
-              <label className="input-label">Gender <span className="optional-badge">Optional</span></label>
-              <div className="input-wrapper gender-wrapper">
-                <i className="fas fa-venus-mars input-icon-left" aria-hidden="true"></i>
-                <select
-                  id="gender"
-                  value={formData.gender}
-                  onChange={(e) => handleChange("gender", e.target.value)}
-                  className="gender-select"
-                  disabled={loading}
-                >
-                  <option value="">Select gender</option>
-                  {genderOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
 
             <button type="submit" className="login-button" disabled={loading || !isFormValid()}>
