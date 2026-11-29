@@ -7,7 +7,8 @@ from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 from app.database import get_db
 from app.routes.auth import get_current_admin_user
-from app.models import InspireAttachment
+from app.routes.share import material_file_response
+from app.models import InspireAttachment, SharedMaterial
 from app.services import moderation, inspire_storage
 
 router = APIRouter()
@@ -72,6 +73,16 @@ async def detail(
 ):
     private_response(response)
     return await moderation.detail(db, kind, identity)
+
+
+@router.get("/content/resource/{identity}/file")
+async def resource_file(
+    identity: int,
+    db=Depends(get_db),
+    user=Depends(get_current_admin_user),
+):
+    material = await db.get(SharedMaterial, identity)
+    return await material_file_response(material)
 
 
 @router.post("/content/{kind}/{identity}/remove")

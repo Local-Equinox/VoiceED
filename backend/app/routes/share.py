@@ -1,3 +1,7 @@
+import logging
+import re
+from urllib.parse import quote, unquote, urlsplit
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -7,19 +11,23 @@ from fastapi import (
     UploadFile,
     File,
     Form,
+    Response,
 )
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional, List
 from typing import Literal
 from pydantic import BaseModel
 
 from app.database import get_db
-from app.services import share_service
+from app.services import share_service, supabase_service
+from app.config import settings
 from app.schemas import SharedMaterialResponse
 from app.routes.auth import get_current_active_user
 from app.models import Profile
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 class MaterialPage(BaseModel):
@@ -40,6 +48,7 @@ def material_response(material):
         subject=material.subject,
         file_url=material.file_url,
         file_type=material.file_type,
+        filename=material.filename,
         download_count=material.download_count,
         is_anonymous=material.is_anonymous,
         uploader_name=None if material.is_anonymous else material.user.username,
@@ -99,6 +108,55 @@ async def get_shared_material(
         raise HTTPException(status_code=404, detail="Material not found")
 
     return material_response(material)
+
+
+@router.get("/materials/{material_id}/file")
+async def get_material_file(
+    material_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: Profile = Depends(get_current_active_user),
+):
+    material = await share_service.get_material(db, material_id)
+    return await material_file_response(material)
+
+
+async def material_file_response(material):
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found")
+
+    bucket_name = material.storage_bucket or settings.SUPABASE_STORAGE_BUCKET
+    path = material.storage_path
+    if not path:
+        # Older uploads stored only the generated public-format URL.
+        prefix = f"/storage/v1/object/public/{bucket_name}/"
+        url_path = unquote(urlsplit(material.file_url).path)
+        if url_path.startswith(prefix):
+            path = url_path.removeprefix(prefix)
+    if not path or not re.fullmatch(
+        r"materials/(?:[0-9a-f-]{36}/)?[0-9a-f]{32}\.[a-z]+", path
+    ):
+        raise HTTPException(status_code=404, detail="Material file is unavailable")
+
+    try:
+        bucket = supabase_service.get_storage_bucket(bucket_name)
+        if bucket is None:
+            raise RuntimeError("Storage bucket is unavailable")
+        content = await run_in_threadpool(bucket.download, path)
+    except Exception as exc:
+        logger.warning("Material %s retrieval failed (%s)", material.id, type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Unable to retrieve this file") from None
+
+    preview_types = {"application/pdf", "image/png", "image/jpeg"}
+    filename = material.filename or f"{material.title}.{path.rsplit('.', 1)[-1]}"
+    return Response(
+        content,
+        media_type=material.file_type if material.file_type in preview_types else "application/octet-stream",
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename, safe='')}",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.post("/materials/{material_id}/download", response_model=SharedMaterialResponse)

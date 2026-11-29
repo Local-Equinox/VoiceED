@@ -35,10 +35,13 @@ async function request(endpoint, options = {}) {
 }
 
 export const authService = {
-  async login(email, password) {
+  async login(identifier, password) {
+    const value = identifier.trim();
     return request('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: email.trim(), password }),
+      body: JSON.stringify(value.includes('@')
+        ? { email: value, password }
+        : { identifier: value, password }),
     });
   },
 
