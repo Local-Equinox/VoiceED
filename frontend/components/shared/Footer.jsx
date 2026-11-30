@@ -77,7 +77,7 @@ export function Footer({ className = '' }) {
                   className="founder-image"
                 />
                 <p className="founder-name">John Erwin F. Cadiz</p>
-                <p className="founder-title">Co-Founder and Millennium Fellow</p>
+                <p className="founder-title">Co-Founder, Co-Developer and Millennium Fellow</p>
               </div>
             </div>
           </div>
@@ -118,7 +118,7 @@ export function Footer({ className = '' }) {
                   className="fellow-image"
                 />
                 <p className="fellow-name">Joshua Louise R. Villanueva</p>
-                <p className="fellow-title">Millennium Fellow</p>
+                <p className="fellow-title">Co-Developer and Millennium Fellow</p>
               </div>
             </div>
           </div>

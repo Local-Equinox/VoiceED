@@ -1,6 +1,6 @@
 """Report receipts and tracking authorization; reuse report/storage/email services."""
 
-from datetime import date, datetime, timezone, timedelta
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
@@ -13,52 +13,58 @@ from pydantic import (
     Field,
     ValidationError,
     field_validator,
+    model_validator,
 )
 from sqlalchemy import select, update, delete, func, literal, BigInteger
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from app.models import Report, Profile, TrackingRateLimit
 from app.services import report_service, auth_service
-from app.schemas import ReportResponse, ReportSubmissionResponse, ReportPublicResponse
+from app.schemas import (
+    ReportResponse,
+    ReportSubmissionResponse,
+    ReportStatusResponse,
+    ReportStatusEvent,
+)
 from app.settings import settings
 
 
 class ReporterInformation(BaseModel):
+    """Identified reports collect only a name and a way to reach the reporter."""
+
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     full_name: str = Field(min_length=1, max_length=255)
-    display_name: str = Field(min_length=1, max_length=50)
-    birthday: date
-    school_id: str = Field(min_length=1, max_length=50)
-    email: EmailStr
+    email: Optional[EmailStr] = None
+    # Another way to reach the reporter, e.g. a phone number or messaging handle.
+    other_contact: Optional[str] = Field(default=None, max_length=255)
 
-    @field_validator("birthday")
+    @field_validator("email", "other_contact", mode="before")
     @classmethod
-    def birthday_in_past(cls, value):
-        if value > datetime.now(timezone.utc).date():
-            raise ValueError("Birthday cannot be in the future")
-        return value
+    def blank_is_none(cls, value):
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @model_validator(mode="after")
+    def needs_contact(self):
+        if not self.email and not self.other_contact:
+            raise ValueError("Provide at least one way to contact you")
+        return self
 
 
 def parse_reporter(raw, profile=None):
     if not raw and profile is not None:
-        raw = dict(
-            full_name=profile.full_name,
-            display_name=profile.username,
-            birthday=profile.birthday.date().isoformat() if profile.birthday else None,
-            school_id=profile.school_id,
-            email=profile.email,
-        )
+        raw = dict(full_name=profile.full_name or profile.username, email=profile.email)
     try:
-        return (
-            ReporterInformation.model_validate_json(raw).model_dump(mode="json")
+        parsed = (
+            ReporterInformation.model_validate_json(raw)
             if isinstance(raw, str)
-            else ReporterInformation.model_validate(raw).model_dump(mode="json")
+            else ReporterInformation.model_validate(raw)
         )
     except (ValidationError, ValueError, TypeError):
         raise HTTPException(
             422,
-            "Complete valid full name, display name, birthday, school ID and email information",
+            "Enter your name and at least one valid way to contact you (email or another contact)",
         )
+    return parsed.model_dump(mode="json", exclude_none=True)
 
 
 def parse_incident(value):
@@ -71,12 +77,6 @@ def parse_incident(value):
         return parsed.astimezone(timezone.utc)
     except (ValueError, TypeError):
         raise HTTPException(422, "Use an incident timestamp including its time zone")
-
-
-def access_token(report):
-    # Keyed SHA-256 is a 256-bit opaque secret; no secret is exposed by the short code.
-    message = f"report-access:{report.tracking_code}:{report.submission_key}".encode()
-    return hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
 
 
 def dialect_name(db):
@@ -168,9 +168,6 @@ async def submit(
                 reporter_email=email,
                 commit=False,
             )
-            report.tracking_access_hash = hashlib.sha256(
-                access_token(report).encode()
-            ).hexdigest()
             for filename, mime, content in prepared:
                 attachment = await report_service.add_attachment(
                     db,
@@ -197,12 +194,10 @@ async def submit(
                 "Report could not be saved. Your entries can be retried with the same submission reference.",
             ) from exc
         report = await report_service.get_by_id(db, report.id)
-    secret = access_token(report)
     receipt = ReportSubmissionResponse.model_validate(
         {
             **ReportResponse.model_validate(report).model_dump(),
             "success": True,
-            "tracking_access_token": secret,
             "email_notification": report.notification_status,
         }
     )
@@ -222,7 +217,7 @@ async def submit(
             if claimed_id is not None:
                 status = "failed"
                 try:
-                    url = f"{settings.FRONTEND_URL.rstrip('/')}/track/{receipt.tracking_code}#access={secret}"
+                    url = f"{settings.FRONTEND_URL.rstrip('/')}/track/{receipt.tracking_code}"
                     accepted = (
                         await report_service.email_service.send_report_confirmation(
                             destination,
@@ -288,44 +283,26 @@ async def throttle_tracking(db, request):
     await db.commit()
 
 
-async def public_tracking(db, code, secret, authorization, request):
+async def public_tracking(db, code, request):
+    """Reference-number lookup. Discloses status history only, never report contents."""
     import re
 
     await throttle_tracking(db, request)
+    code = (code or "").strip().upper()
     if not re.fullmatch(r"VED-[A-Z0-9]{4}-[A-Z0-9]{4}", code):
         raise HTTPException(404, "Report not found")
     report = await report_service.get_by_tracking_code(db, code)
     if report is None:
         raise HTTPException(404, "Report not found")
-    permitted = False
-    if secret:
-        if not report.tracking_access_hash or not hmac.compare_digest(
-            report.tracking_access_hash, hashlib.sha256(secret.encode()).hexdigest()
-        ):
-            raise HTTPException(404, "Report not found")
-        permitted = True
-    elif authorization and authorization.startswith("Bearer "):
-        from app.routes.auth import get_current_active_user, get_current_user
-
-        try:
-            actor = await get_current_user(authorization[7:], db)
-            permitted = actor.is_active and (
-                actor.is_admin or report.user_id == actor.id
-            )
-        except (HTTPException, ValueError):
-            pass
-    if permitted:
-        return ReportPublicResponse.model_validate(report)
-    # Short codes (including legacy codes) disclose status only, never private content.
-    return ReportPublicResponse(
-        id=code,
-        tracking_code=code,
-        title="Report status",
-        category="other",
+    history = []
+    for entry in report.timeline_entries:
+        # Only status changes; remarks and actors stay private to administrators.
+        if not history or history[-1].status != entry.status:
+            history.append(ReportStatusEvent(status=entry.status, at=entry.created_at))
+    return ReportStatusResponse(
+        tracking_code=report.tracking_code,
         status=report.status,
-        is_anonymous=True,
-        created_at=report.created_at,
+        submitted_at=report.created_at,
         updated_at=report.updated_at,
-        timeline=[],
-        access_required=True,
+        history=history,
     )

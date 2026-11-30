@@ -13,7 +13,7 @@ export function useWellnessStorage(name, initialValue) {
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  useBlockingLoading(Boolean(currentUser?.id) && (saving || (!ready && !error)));
+  useBlockingLoading(Boolean(currentUser?.id) && saving);
   const current = useRef(initialValue);
   const busy = useRef(false);
   const activeKey = useRef(`${currentUser?.id}:${name}`);

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthContext } from '@/context/AuthContext';
 import { useModals } from './GlobalModals';
 import { useMobileMenu } from '@/hooks/useMobileMenu';
+import { useActiveTheme, themeLogoSrc } from '@/hooks/useActiveTheme';
 import { useProtectedNavigation } from '@/lib/routeProtection';
 import styles from './Navbar.module.css';
 
@@ -21,6 +22,7 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
   const router = useRouter();
   const pathname = usePathname();
   const { currentUser, isLoggedIn, isLoading, logout } = useAuthContext();
+  const logoSrc = themeLogoSrc(useActiveTheme());
   const authenticated = !isLoading && isLoggedIn && Boolean(currentUser);
   const administrative =
     authenticated && ['admin', 'super_admin'].includes(currentUser?.role);
@@ -377,7 +379,7 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
             >
               <div className="logo">
                 <img
-                  src="/logo for blue.png"
+                  src={logoSrc}
                   alt="VoiceED Logo"
                   width="90"
                   height="90"

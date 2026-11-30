@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { readActiveTheme, themeLogoSrc } from '@/hooks/useActiveTheme';
 
 const LoadingContext = createContext(null);
 const scrollKeys = new Set([
@@ -22,6 +23,8 @@ export function LoadingFallback() {
 
 function LoadingOverlay() {
   const dialog = useRef(null);
+  // The overlay only mounts in the browser, so the body's theme class is available.
+  const [logoSrc] = useState(() => themeLogoSrc(readActiveTheme()));
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -48,7 +51,7 @@ function LoadingOverlay() {
       aria-label="Loading"
       onCancel={(event) => event.preventDefault()}
     >
-      <img src="/logo%20for%20blue.png" alt="" />
+      <img src={encodeURI(logoSrc)} alt="" />
       <span role="status" className="voiceed-loading-status">Loading…</span>
     </dialog>
   );

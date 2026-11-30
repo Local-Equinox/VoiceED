@@ -3,45 +3,15 @@
 
 'use client';
 
-const STATUS_ORDER = [
-  'submitted',
-  'under_review',
-  'assigned',
-  'in_progress',
-  'awaiting_additional_info',
-  'resolved',
-  'closed',
-];
+import { REPORT_STATUSES, STATUS_PATH } from '@/lib/reportCategories';
 
-const STATUS_LABELS = {
-  submitted: 'Submitted',
-  under_review: 'Under Review',
-  assigned: 'Assigned',
-  in_progress: 'In Progress',
-  awaiting_additional_info: 'Awaiting Additional Info',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
-
-const STATUS_ICONS = {
-  submitted: 'fas fa-inbox',
-  under_review: 'fas fa-search',
-  assigned: 'fas fa-user-tag',
-  in_progress: 'fas fa-cogs',
-  awaiting_additional_info: 'fas fa-question-circle',
-  resolved: 'fas fa-check-circle',
-  closed: 'fas fa-archive',
-};
-
-const STATUS_COLORS = {
-  submitted: '#3498db',
-  under_review: '#f39c12',
-  assigned: '#9b59b6',
-  in_progress: '#2980b9',
-  awaiting_additional_info: '#e67e22',
-  resolved: '#27ae60',
-  closed: '#7f8c8d',
-};
+// Progress indicator follows the main referral path; other statuses still appear in the history.
+const STATUS_ORDER = STATUS_PATH;
+const pick = (field) =>
+  Object.fromEntries(Object.entries(REPORT_STATUSES).map(([key, status]) => [key, status[field]]));
+const STATUS_LABELS = pick('label');
+const STATUS_ICONS = pick('icon');
+const STATUS_COLORS = pick('color');
 
 export function ReportTimeline({ timeline, currentStatus, isAdmin = false }) {
   // Combine timeline entries with current status if not already in timeline

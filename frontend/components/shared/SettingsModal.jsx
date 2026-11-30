@@ -13,6 +13,8 @@ export function SettingsModal({ isOpen, onClose }) {
   const [settings, setSettings] = useState({
     color: 'blue',
   });
+  // Color picked in the modal; only applied when the user clicks Save Settings.
+  const [selected, setSelected] = useState('blue');
 
   const applySettings = (newSettings) => {
     // Remove all existing color themes
@@ -35,7 +37,7 @@ export function SettingsModal({ isOpen, onClose }) {
   const [saving, setSaving] = useState(false);
   useBlockingLoading(saving && Boolean(currentUser));
   const saveSettings = async (changes) => {
-    if (saving) return;
+    if (saving) return false;
     const updated = { ...settings, ...changes };
     setError('');
     setSaving(true);
@@ -63,19 +65,39 @@ export function SettingsModal({ isOpen, onClose }) {
         updated.color = profile.theme;
       }
       setSettings(updated);
+      setSelected(updated.color);
       applySettings(updated);
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     } finally {
       setSaving(false);
     }
   };
 
+  const handleSave = async () => {
+    if (selected === settings.color) {
+      onClose();
+      return;
+    }
+    if (await saveSettings({ color: selected })) onClose();
+  };
+
   useEffect(() => {
     const loaded = { color: currentUser?.theme || 'blue' };
     setSettings(loaded);
+    setSelected(loaded.color);
     applySettings(loaded);
   }, [currentUser?.id, currentUser?.theme]);
+
+  // Reopening the modal discards any unsaved pick and shows the active theme.
+  useEffect(() => {
+    if (isOpen) {
+      setSelected(settings.color);
+      setError('');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -86,9 +108,14 @@ export function SettingsModal({ isOpen, onClose }) {
       onClick={onClose}
     >
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <span className="close" onClick={onClose}>
-          &times;
-        </span>
+        <button
+          type="button"
+          className="modal-close-btn"
+          aria-label="Close settings"
+          onClick={onClose}
+        >
+          <span aria-hidden="true">&times;</span>
+        </button>
         <h2>Settings</h2>
         <div className="settings-content">
           {error && <p role="alert">{error}</p>}
@@ -101,8 +128,8 @@ export function SettingsModal({ isOpen, onClose }) {
                   name="color"
                   disabled={saving}
                   value="blue"
-                  checked={settings.color === 'blue'}
-                  onChange={() => saveSettings({ color: 'blue' })}
+                  checked={selected === 'blue'}
+                  onChange={() => setSelected('blue')}
                 />
                 <span
                   className="color-preview"
@@ -119,8 +146,8 @@ export function SettingsModal({ isOpen, onClose }) {
                   name="color"
                   disabled={saving}
                   value="purple"
-                  checked={settings.color === 'purple'}
-                  onChange={() => saveSettings({ color: 'purple' })}
+                  checked={selected === 'purple'}
+                  onChange={() => setSelected('purple')}
                 />
                 <span
                   className="color-preview"
@@ -137,8 +164,8 @@ export function SettingsModal({ isOpen, onClose }) {
                   name="color"
                   disabled={saving}
                   value="red"
-                  checked={settings.color === 'red'}
-                  onChange={() => saveSettings({ color: 'red' })}
+                  checked={selected === 'red'}
+                  onChange={() => setSelected('red')}
                 />
                 <span
                   className="color-preview"
@@ -155,8 +182,8 @@ export function SettingsModal({ isOpen, onClose }) {
                   name="color"
                   disabled={saving}
                   value="green"
-                  checked={settings.color === 'green'}
-                  onChange={() => saveSettings({ color: 'green' })}
+                  checked={selected === 'green'}
+                  onChange={() => setSelected('green')}
                 />
                 <span
                   className="color-preview"
@@ -173,8 +200,8 @@ export function SettingsModal({ isOpen, onClose }) {
                   name="color"
                   disabled={saving}
                   value="orange"
-                  checked={settings.color === 'orange'}
-                  onChange={() => saveSettings({ color: 'orange' })}
+                  checked={selected === 'orange'}
+                  onChange={() => setSelected('orange')}
                 />
                 <span
                   className="color-preview"
@@ -191,8 +218,8 @@ export function SettingsModal({ isOpen, onClose }) {
                   name="color"
                   disabled={saving}
                   value="pink"
-                  checked={settings.color === 'pink'}
-                  onChange={() => saveSettings({ color: 'pink' })}
+                  checked={selected === 'pink'}
+                  onChange={() => setSelected('pink')}
                 />
                 <span
                   className="color-preview"
@@ -208,12 +235,11 @@ export function SettingsModal({ isOpen, onClose }) {
 
           <button
             disabled={saving}
+            type="button"
             className="save-settings-btn"
-            onClick={() => {
-              onClose();
-            }}
+            onClick={handleSave}
           >
-            Save Settings
+            {saving ? 'Saving...' : 'Save Settings'}
           </button>
         </div>
       </div>

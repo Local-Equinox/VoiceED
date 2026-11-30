@@ -10,16 +10,16 @@ import { useNotifications } from '@/hooks/useNotifications';
 import styles from '@/app/admin/admin.module.css';
 import { ReportTimeline } from './ReportTimeline';
 import { STATUS_COLORS, CATEGORY_LABELS } from './ReportCard';
+import {
+  REPORT_STATUSES,
+  STATUS_TRANSITIONS,
+  FINAL_STATUSES,
+  describeCategoryDetails,
+} from '@/lib/reportCategories';
 
-const STATUS_LABELS = {
-  submitted: 'Submitted',
-  under_review: 'Under Review',
-  assigned: 'Assigned',
-  in_progress: 'In Progress',
-  awaiting_additional_info: 'Awaiting Additional Info',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
+const STATUS_LABELS = Object.fromEntries(
+  Object.entries(REPORT_STATUSES).map(([key, status]) => [key, status.label])
+);
 
 export function AdminReportDetail({
   report,
@@ -58,7 +58,7 @@ export function AdminReportDetail({
     allowed &&
     Boolean(report.assignee_id) &&
     String(report.assignee_id) === String(currentUser?.id);
-  const actionable = !['resolved', 'closed'].includes(report.status);
+  const actionable = !FINAL_STATUSES.includes(report.status);
   const busy = isLoading || processing;
   useEffect(() => {
     setShowStatusModal(false);
@@ -167,7 +167,7 @@ export function AdminReportDetail({
       });
       if (currentContext.current !== context) return;
       setShowRejectModal(false);
-      notify('Report rejected and closed.');
+      notify('Report closed without referral.');
     } catch (error) {
       if (currentContext.current === context) {
         setRemarksError(error.message);
@@ -179,21 +179,19 @@ export function AdminReportDetail({
     }
   };
 
-  const getNextStatuses = (currentStatus) => {
-    const allowed = {
-      submitted: ['under_review'],
-      under_review: ['awaiting_additional_info', 'closed'],
-      assigned: ['in_progress', 'awaiting_additional_info'],
-      in_progress: ['resolved', 'awaiting_additional_info'],
-      awaiting_additional_info: [
-        'under_review',
-        ...(report.assignee_id ? ['in_progress'] : []),
-      ],
-      resolved: ['closed'],
-      closed: [],
-    };
-    return [currentStatus, ...(allowed[currentStatus] || [])];
-  };
+  // Further coordination is only possible when the reporter left a way to be contacted.
+  const reporterContactable = Boolean(
+    report.reporter_email ||
+      report.user_id ||
+      report.reporter_details?.email ||
+      report.reporter_details?.other_contact
+  );
+  const getNextStatuses = (currentStatus) => [
+    currentStatus,
+    ...(STATUS_TRANSITIONS[currentStatus] || []).filter(
+      (status) => status !== 'further_coordination' || reporterContactable
+    ),
+  ];
 
   const nextStatuses = getNextStatuses(report.status);
   const attachments = report.attachments || [];
@@ -201,6 +199,7 @@ export function AdminReportDetail({
   const reporter = report.is_anonymous ? null : report.reporter_details;
   const reportTitle = report.title?.trim() || `Report #${report.id}`;
   const categoryLabel = CATEGORY_LABELS[report.category] || report.category;
+  const categoryAnswers = describeCategoryDetails(report.category, report.category_details);
   const movePreview = (direction) =>
     setAttachmentIndex(
       (index) => (index + direction + attachments.length) % attachments.length
@@ -283,6 +282,12 @@ export function AdminReportDetail({
               <dt>Report Type</dt>
               <dd>{categoryLabel}</dd>
             </div>
+            {categoryAnswers.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
             <div>
               <dt>Submitted</dt>
               <dd>
@@ -406,11 +411,13 @@ export function AdminReportDetail({
           ) : (
             <dl className={styles.reporterFields}>
               {Object.entries({
-                'Full name': reporter?.full_name,
-                'Display name': reporter?.display_name,
+                Name: reporter?.full_name,
                 Email: reporter?.email || report.reporter_email,
-                'School ID': reporter?.school_id,
-                Birthday: reporter?.birthday,
+                'Other contact': reporter?.other_contact,
+                // Reports submitted before the form was simplified may still carry these.
+                ...(reporter?.display_name && { 'Display name': reporter.display_name }),
+                ...(reporter?.school_id && { 'School ID': reporter.school_id }),
+                ...(reporter?.birthday && { Birthday: reporter.birthday }),
                 'User ID': report.user_id,
               }).map(([label, value]) => (
                 <div key={label}>
@@ -545,21 +552,23 @@ export function AdminReportDetail({
             </div>
           }
           consequences={
-            ['resolved', 'closed'].includes(selectedStatus)
-              ? 'The current workflow does not offer reopening from this state. The report and its timeline are retained.'
-              : undefined
+            FINAL_STATUSES.includes(selectedStatus) && selectedStatus !== report.status
+              ? 'This is a final status and cannot be reopened. The report and its timeline are retained.'
+              : selectedStatus === 'further_coordination'
+                ? 'Contact the reporter through the details they provided. The reporter sees only the status, not your remarks.'
+                : undefined
           }
           confirmLabel={
-            selectedStatus === 'resolved'
-              ? 'Resolve report'
-              : selectedStatus === 'closed'
-                ? 'Close report'
+            selectedStatus === 'referral_completed'
+              ? 'Mark referral completed'
+              : selectedStatus === 'closed_not_referred'
+                ? 'Close without referral'
                 : 'Update Status'
           }
           variant={
-            selectedStatus === 'resolved'
+            selectedStatus === 'referral_completed'
               ? 'success'
-              : selectedStatus === 'closed'
+              : selectedStatus === 'closed_not_referred'
                 ? 'warning'
                 : 'primary'
           }

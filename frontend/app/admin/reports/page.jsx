@@ -12,6 +12,7 @@ import { adminListReports, getAdminStats, getAvailableAssignees } from '@/servic
 import { useAuth } from '@/hooks';
 import styles from '../admin.module.css';
 import ReportWorkloads from '@/components/features/report/ReportWorkloads';
+import { REPORT_STATUSES, REPORT_CATEGORIES } from '@/lib/reportCategories';
 
 export default function AdminReportsPage() {
   const pathname = usePathname();
@@ -41,17 +42,7 @@ export default function AdminReportsPage() {
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get('status');
-    if (
-      [
-        'submitted',
-        'under_review',
-        'assigned',
-        'in_progress',
-        'awaiting_additional_info',
-        'resolved',
-        'closed',
-      ].includes(value)
-    )
+    if (value in REPORT_STATUSES)
       setFilters((previous) => ({ ...previous, status: value, page: 1 }));
   }, []);
   useEffect(() => {
@@ -141,24 +132,12 @@ export default function AdminReportsPage() {
 
   const statusOptions = [
     { value: '', label: 'All Statuses' },
-    { value: 'submitted', label: 'Submitted' },
-    { value: 'under_review', label: 'Under Review' },
-    { value: 'assigned', label: 'Assigned' },
-    { value: 'in_progress', label: 'In Progress' },
-    { value: 'awaiting_additional_info', label: 'Awaiting Additional Info' },
-    { value: 'resolved', label: 'Resolved' },
-    { value: 'closed', label: 'Closed' },
+    ...Object.entries(REPORT_STATUSES).map(([value, status]) => ({ value, label: status.label })),
   ];
 
   const categoryOptions = [
     { value: '', label: 'All Categories' },
-    { value: 'academic', label: 'Academic Concern' },
-    { value: 'harassment', label: 'Harassment or Bullying' },
-    { value: 'safety', label: 'Facility/Safety Hazard' },
-    { value: 'discrimination', label: 'Discrimination' },
-    { value: 'mental_health', label: 'Mental Health Concern' },
-    { value: 'violence', label: 'Violence or Threat' },
-    { value: 'other', label: 'Other' },
+    ...REPORT_CATEGORIES.map((category) => ({ value: category.value, label: category.label })),
   ];
 
   const anonymityOptions = [
@@ -255,25 +234,19 @@ export default function AdminReportsPage() {
                 <h2>Report Overview</h2>
                 <div className={styles.stats}>
                   {[
-                    ['total_reports', 'Total Reports', ''],
-                    ['pending_reports', 'Submitted', 'submitted'],
-                    ['under_review_reports', 'Under Review', 'under_review'],
-                    ['assigned_reports', 'Assigned', 'assigned'],
-                    ['in_progress_reports', 'In Progress', 'in_progress'],
-                    [
-                      'awaiting_additional_info_reports',
-                      'Awaiting Additional Info',
-                      'awaiting_additional_info',
-                    ],
-                    ['resolved_reports', 'Resolved', 'resolved'],
-                    ['closed_reports', 'Closed', 'closed'],
-                  ].map(([key, label, status]) => (
+                    ['', 'Total Reports', stats?.total_reports],
+                    ...Object.entries(REPORT_STATUSES).map(([status, info]) => [
+                      status,
+                      info.label,
+                      stats?.status_counts?.[status],
+                    ]),
+                  ].map(([status, label, value]) => (
                     <a
-                      key={key}
+                      key={status || 'total'}
                       className="stat-card"
                       href={`/admin/reports${status ? `?status=${status}` : ''}`}
                     >
-                      <span className="stat-value">{stats?.[key] ?? '\u2014'}</span>
+                      <span className="stat-value">{value ?? '\u2014'}</span>
                       <span className="stat-label">{label}</span>
                     </a>
                   ))}

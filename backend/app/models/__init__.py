@@ -34,22 +34,23 @@ class UserRole(str, enum.Enum):
 
 
 class ReportStatus(str, enum.Enum):
-    SUBMITTED = "submitted"
-    UNDER_REVIEW = "under_review"
-    ASSIGNED = "assigned"
-    IN_PROGRESS = "in_progress"
-    AWAITING_ADDITIONAL_INFO = "awaiting_additional_info"
-    RESOLVED = "resolved"
-    CLOSED = "closed"
+    # Referral workflow: VoiceED screens and forwards reports; it does not investigate them.
+    RECEIVED = "received"
+    INITIAL_SCREENING = "initial_screening"
+    REFERRED = "referred"
+    ACKNOWLEDGED = "acknowledged"
+    FURTHER_COORDINATION = "further_coordination"
+    REFERRAL_COMPLETED = "referral_completed"
+    CLOSED_NOT_REFERRED = "closed_not_referred"
 
 
 class ReportCategory(str, enum.Enum):
+    FACILITIES = "facilities"
     ACADEMIC = "academic"
-    HARASSMENT = "harassment"
-    SAFETY = "safety"
-    DISCRIMINATION = "discrimination"
-    MENTAL_HEALTH = "mental_health"
-    VIOLENCE = "violence"
+    STUDENT_SERVICES = "student_services"
+    BULLYING_HARASSMENT = "bullying_harassment"
+    SAFETY_SECURITY = "safety_security"
+    WELLBEING = "wellbeing"
     OTHER = "other"
 
 
@@ -183,7 +184,7 @@ class Report(Base):
     title = Column(String(200), nullable=False)
     description = Column(Text, nullable=False)
     category = Column(Enum(ReportCategory), nullable=False)
-    status = Column(Enum(ReportStatus), default=ReportStatus.SUBMITTED, nullable=False)
+    status = Column(Enum(ReportStatus), default=ReportStatus.RECEIVED, nullable=False)
     is_anonymous = Column(Boolean, default=False, nullable=False)
     location = Column(String(255), nullable=True)
     incident_date = Column(DateTime(timezone=True), nullable=True)
@@ -195,6 +196,11 @@ class Report(Base):
         String(255), nullable=True
     )  # Private notification destination
     reporter_details = Column(
+        JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"),
+        nullable=True,
+    )
+    # Answers to the category-specific questions (validated in report_categories).
+    category_details = Column(
         JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"),
         nullable=True,
     )

@@ -7,7 +7,7 @@
 .dashboard-main {
   padding: 6rem 0 3rem 0;
   min-height: calc(100vh - 200px);
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -15,27 +15,27 @@
 
 /* Theme-based background changes */
 body.pink-theme .dashboard-main {
-  background-image: url('/bg5.png');
+  background-image: url('/bg-pink.jpg');
 }
 
 body.purple-theme .dashboard-main {
-  background-image: url('/bg1.png');
+  background-image: url('/bg-purple.jpg');
 }
 
 body.red-theme .dashboard-main {
-  background-image: url('/bg2.png');
+  background-image: url('/bg-red.jpg');
 }
 
 body.green-theme .dashboard-main {
-  background-image: url('/bg3.png');
+  background-image: url('/bg-green.jpg');
 }
 
 body.orange-theme .dashboard-main {
-  background-image: url('/bg4.png');
+  background-image: url('/bg-orange.jpg');
 }
 
 body.blue-theme .dashboard-main {
-  background-image: url('/bg.png');
+  background-image: url('/bg.jpg');
 }
 
 .dashboard-welcome {

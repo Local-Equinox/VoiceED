@@ -22,22 +22,23 @@ class UserRole(str, Enum):
 
 
 class ReportStatus(str, Enum):
-    SUBMITTED = "submitted"
-    UNDER_REVIEW = "under_review"
-    ASSIGNED = "assigned"
-    IN_PROGRESS = "in_progress"
-    AWAITING_ADDITIONAL_INFO = "awaiting_additional_info"
-    RESOLVED = "resolved"
-    CLOSED = "closed"
+    # Referral workflow: VoiceED screens and forwards reports; it does not investigate them.
+    RECEIVED = "received"
+    INITIAL_SCREENING = "initial_screening"
+    REFERRED = "referred"
+    ACKNOWLEDGED = "acknowledged"
+    FURTHER_COORDINATION = "further_coordination"
+    REFERRAL_COMPLETED = "referral_completed"
+    CLOSED_NOT_REFERRED = "closed_not_referred"
 
 
 class ReportCategory(str, Enum):
+    FACILITIES = "facilities"
     ACADEMIC = "academic"
-    HARASSMENT = "harassment"
-    SAFETY = "safety"
-    DISCRIMINATION = "discrimination"
-    MENTAL_HEALTH = "mental_health"
-    VIOLENCE = "violence"
+    STUDENT_SERVICES = "student_services"
+    BULLYING_HARASSMENT = "bullying_harassment"
+    SAFETY_SECURITY = "safety_security"
+    WELLBEING = "wellbeing"
     OTHER = "other"
 
 
@@ -231,6 +232,7 @@ class ReportResponse(ReportBase):
     assignee_name: Optional[str] = None
     reporter_email: Optional[str] = None
     reporter_details: Optional[dict] = None
+    category_details: Optional[dict] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     resolved_at: Optional[datetime] = None
@@ -244,8 +246,22 @@ class ReportResponse(ReportBase):
 
 class ReportSubmissionResponse(ReportResponse):
     success: bool = True
-    tracking_access_token: str
     email_notification: str
+
+
+class ReportStatusEvent(BaseModel):
+    status: ReportStatus
+    at: datetime
+
+
+class ReportStatusResponse(BaseModel):
+    """Reference-number tracking: status information only, never report contents."""
+
+    tracking_code: str
+    status: ReportStatus
+    submitted_at: datetime
+    updated_at: Optional[datetime] = None
+    history: List[ReportStatusEvent] = []
 
 
 class ReportListResponse(BaseModel):
@@ -356,14 +372,9 @@ class FileUploadResult(BaseModel):
 
 # Admin schemas
 class AdminStatsResponse(BaseModel):
-    under_review_reports: int = 0
-    assigned_reports: int = 0
-    closed_reports: int = 0
-    awaiting_additional_info_reports: int = 0
     total_reports: int
-    pending_reports: int
-    in_progress_reports: int
-    resolved_reports: int
+    # Report counts keyed by ReportStatus value.
+    status_counts: dict[str, int] = {}
     anonymous_reports: int
     authenticated_reports: int
     total_users: int

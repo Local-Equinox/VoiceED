@@ -1,34 +1,26 @@
 // Shared form rules; the server independently validates every submitted field.
-export const REPORT_CATEGORIES = [
-  ['academic', 'Academic Concern'],
-  ['harassment', 'Harassment or Bullying'],
-  ['safety', 'Facility/Safety Hazard'],
-  ['discrimination', 'Discrimination'],
-  ['mental_health', 'Mental Health Concern'],
-  ['violence', 'Violence or Threat'],
-  ['other', 'Other'],
-];
+import { REPORT_CATEGORIES, categoryInfo } from '@/lib/reportCategories';
+
+export { REPORT_CATEGORIES };
 export const REPORT_STEPS = [
-  'User Information',
+  'Type of Concern',
+  'Your Information',
   'Report Details',
-  'Confirmation',
-  'Tracking ID',
+  'Review & Privacy',
+  'Reference Number',
 ];
+// Identified reports collect only a name and a way to reach the reporter.
 export const emptyReporter = () => ({
   full_name: '',
-  display_name: '',
-  birthday: '',
-  school_id: '',
   email: '',
+  other_contact: '',
 });
 export const reporterFromProfile = (user) =>
   user
     ? {
-        full_name: user.full_name || '',
-        display_name: user.username || '',
-        birthday: user.birthday?.slice(0, 10) || '',
-        school_id: user.school_id || '',
+        full_name: user.full_name || user.username || '',
         email: user.email || '',
+        other_contact: '',
       }
     : emptyReporter();
 export const localIncidentTime = (now = new Date()) =>
@@ -39,29 +31,35 @@ export function reporterError(reporter, anonymous, contactEmail = '') {
     return contactEmail && !emailValid(contactEmail.trim())
       ? 'Enter a valid optional contact email.'
       : '';
-  if (Object.values(reporter).some((value) => !String(value).trim()))
-    return 'Complete all reporter information before continuing.';
-  if (!emailValid(reporter.email.trim())) return 'Enter a valid email address.';
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(reporter.birthday) ||
-    Number.isNaN(new Date(reporter.birthday).getTime()) ||
-    new Date(reporter.birthday).toISOString().slice(0, 10) !== reporter.birthday ||
-    reporter.birthday > localIncidentTime().slice(0, 10)
-  )
-    return 'Enter a valid birthday that is not in the future.';
+  if (!reporter.full_name.trim()) return 'Enter your name.';
+  if (!reporter.email.trim() && !reporter.other_contact.trim())
+    return 'Provide at least one way to contact you.';
+  if (reporter.email.trim() && !emailValid(reporter.email.trim()))
+    return 'Enter a valid email address.';
   return '';
 }
+export function categoryError(category) {
+  return categoryInfo(category) ? '' : 'Choose the type of concern you are reporting.';
+}
 export function detailsError(details) {
-  if (!details.title?.trim()) return 'Enter a complaint title.';
+  const info = categoryInfo(details.category);
+  if (!info) return 'Choose the type of concern you are reporting.';
+  if (!details.title?.trim()) return 'Enter a short title for your report.';
   if (details.title.trim().length > 200)
     return 'Title must be 200 characters or fewer.';
-  if (!REPORT_CATEGORIES.some(([key]) => key === details.category))
-    return 'Select an incident category.';
   if (!details.incident_date || Number.isNaN(new Date(details.incident_date).getTime()))
-    return 'Enter a valid incident date and time.';
+    return 'Enter a valid date and time.';
+  if (info.location?.required && !(details.location || '').trim())
+    return `Enter the ${info.location.label.toLowerCase()}.`;
   if ((details.location || '').length > 255)
     return 'Location must be 255 characters or fewer.';
-  if (!details.description.trim()) return 'Describe the incident before continuing.';
+  for (const question of info.questions) {
+    const value = (details.answers?.[question.key] || '').trim();
+    if (question.required && !value) return `Answer: ${question.label}`;
+    if (question.maxLength && value.length > question.maxLength)
+      return `Keep "${question.label}" to ${question.maxLength} characters.`;
+  }
+  if (!details.description.trim()) return 'Describe what happened before continuing.';
   if (details.description.length > 50000)
     return 'Description must be 50,000 characters or fewer.';
   return '';
@@ -81,18 +79,27 @@ export function evidenceError(file) {
   return '';
 }
 export function reportPayload(reporter, details, anonymous, contactEmail) {
+  const info = categoryInfo(details.category);
+  const answers = Object.fromEntries(
+    (info?.questions || [])
+      .map((question) => [question.key, (details.answers?.[question.key] || '').trim()])
+      .filter(([, value]) => value)
+  );
   const payload = {
     title: details.title.trim(),
     category: details.category,
     description: details.description.trim(),
     location: details.location.trim() || null,
     incident_date: new Date(details.incident_date).toISOString(),
+    category_details: Object.keys(answers).length ? answers : null,
   };
   if (anonymous) {
     if (contactEmail.trim()) payload.reporter_email = contactEmail.trim();
   } else
     payload.reporter_details = Object.fromEntries(
-      Object.entries(reporter).map(([key, value]) => [key, value.trim()])
+      Object.entries(reporter)
+        .map(([key, value]) => [key, value.trim()])
+        .filter(([, value]) => value)
     );
   return payload;
 }

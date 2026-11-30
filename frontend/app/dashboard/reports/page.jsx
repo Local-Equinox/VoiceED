@@ -10,6 +10,7 @@ import { Navbar, Footer, SettingsModal, UserMenuModal } from '@/components/share
 import { ReportCard } from '@/components/features/report';
 import { getMyReports } from '@/services';
 import { useAuth } from '@/hooks';
+import { REPORT_STATUSES } from '@/lib/reportCategories';
 
 export default function DashboardReportsPage() {
   const pathname = usePathname();
@@ -78,13 +79,7 @@ export default function DashboardReportsPage() {
 
   const statusOptions = [
     { value: '', label: 'All Statuses' },
-    { value: 'submitted', label: 'Submitted' },
-    { value: 'under_review', label: 'Under Review' },
-    { value: 'assigned', label: 'Assigned' },
-    { value: 'in_progress', label: 'In Progress' },
-    { value: 'awaiting_additional_info', label: 'Awaiting Additional Info' },
-    { value: 'resolved', label: 'Resolved' },
-    { value: 'closed', label: 'Closed' },
+    ...Object.entries(REPORT_STATUSES).map(([value, status]) => ({ value, label: status.label })),
   ];
 
   if (isLoading) {
@@ -151,31 +146,35 @@ export default function DashboardReportsPage() {
               <span className="stat-value">
                 {
                   reports.filter(
-                    (r) => r.status === 'submitted' || r.status === 'under_review'
+                    (r) => r.status === 'received' || r.status === 'initial_screening'
                   ).length
                 }
               </span>
-              <span className="stat-label">Pending Review</span>
+              <span className="stat-label">Being Screened</span>
             </div>
             <div className="stat-card info">
               <span className="stat-value">
                 {
                   reports.filter(
-                    (r) => r.status === 'in_progress' || r.status === 'assigned'
+                    (r) =>
+                      r.status === 'referred' ||
+                      r.status === 'acknowledged' ||
+                      r.status === 'further_coordination'
                   ).length
                 }
               </span>
-              <span className="stat-label">In Progress</span>
+              <span className="stat-label">Referred</span>
             </div>
             <div className="stat-card success">
               <span className="stat-value">
                 {
                   reports.filter(
-                    (r) => r.status === 'resolved' || r.status === 'closed'
+                    (r) =>
+                      r.status === 'referral_completed' || r.status === 'closed_not_referred'
                   ).length
                 }
               </span>
-              <span className="stat-label">Resolved</span>
+              <span className="stat-label">Completed or Closed</span>
             </div>
           </div>
 

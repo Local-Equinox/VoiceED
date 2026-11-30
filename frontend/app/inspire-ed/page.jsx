@@ -33,7 +33,7 @@ function InspireEDContent() {
   const [revision, setRevision] = useState(0);
   const [directId, setDirectId] = useState(null);
   const initialFeedSettled = useRef(false);
-  useBlockingLoading(busy || (loading && (!initialFeedSettled.current || Boolean(directId))));
+  useBlockingLoading(busy);
   const [mine, setMine] = useState(false);
   const [commentTarget, setCommentTarget] = useState(null);
   const [comments, setComments] = useState([]);

@@ -6,7 +6,7 @@
 .canonical :global(.profile-main) {
   padding: 3rem 0;
   min-height: calc(100vh - 200px);
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -14,42 +14,42 @@
 
 /* Body theme backgrounds - same as other pages */
 :global(body.blue-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
 
 :global(body.purple-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg1.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg-purple.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
 
 :global(body.red-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg2.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg-red.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
 
 :global(body.green-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg3.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg-green.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
 
 :global(body.orange-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg4.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg-orange.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
 
 :global(body.pink-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg5.png');
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg-pink.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;

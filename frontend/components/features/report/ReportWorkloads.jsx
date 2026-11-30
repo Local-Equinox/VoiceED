@@ -4,15 +4,13 @@ import { adminService } from '@/services/admin';
 import { superService } from '@/services/super';
 import styles from '@/app/admin/admin.module.css';
 
+import { REPORT_STATUSES } from '@/lib/reportCategories';
+
 const statuses = {
   total: 'Total Assigned Reports',
-  submitted: 'Submitted',
-  assigned: 'Assigned',
-  under_review: 'Under Review',
-  in_progress: 'In Progress',
-  awaiting_additional_info: 'Awaiting Additional Info',
-  resolved: 'Resolved',
-  closed: 'Closed',
+  ...Object.fromEntries(
+    Object.entries(REPORT_STATUSES).map(([key, status]) => [key, status.label])
+  ),
 };
 export default function ReportWorkloads({
   currentUser,

@@ -16,6 +16,7 @@ from app.database import get_db
 from app.services import report_service, profile_service
 from app.schemas import (
     ReportPublicResponse,
+    ReportStatusResponse,
     TrackingCodeRequest,
     TrackingCodeResponse,
     AdminStatsResponse,
@@ -43,22 +44,18 @@ router = APIRouter()
 
 
 @router.get(
-    "/track/{tracking_code}", response_model=ReportPublicResponse, tags=["tracking"]
+    "/track/{tracking_code}", response_model=ReportStatusResponse, tags=["tracking"]
 )
 async def track_report_public(
     tracking_code: str,
     request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
-    x_report_access: Optional[str] = Header(None, max_length=256),
-    authorization: Optional[str] = Header(None),
 ):
     from app.services.report_submission import public_tracking
 
     response.headers["Cache-Control"] = "no-store"
-    return await public_tracking(
-        db, tracking_code, x_report_access, authorization, request
-    )
+    return await public_tracking(db, tracking_code, request)
 
 
 # ============================================================================

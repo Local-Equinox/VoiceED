@@ -27,6 +27,7 @@ from app.schemas import (
     ReportSubmissionResponse,
     ReportListResponse,
     ReportPublicResponse,
+    ReportStatusResponse,
     ReportStatusUpdate,
     ReportAssignment,
     ReportAttachmentResponse,
@@ -57,6 +58,7 @@ from app.services.report_submission import (
     parse_incident,
     public_tracking,
 )
+from app.services.report_categories import parse_category_details
 
 router = APIRouter()
 
@@ -99,6 +101,7 @@ async def submit_report_authenticated(
     category: ReportCategory = Form(...),
     incident_date: str = Form(...),
     location: Optional[str] = Form(None, max_length=255),
+    category_details: Optional[str] = Form(None, max_length=5000),
     is_anonymous: bool = Form(False),
     reporter_details: Optional[str] = Form(None),
     reporter_email: Optional[str] = Form(None),
@@ -119,8 +122,15 @@ async def submit_report_authenticated(
         category=category.value,
         incident_date=parse_incident(incident_date),
         location=location,
+        category_details=parse_category_details(
+            category.value, category_details, location
+        ),
     )
-    email = notification_email(reporter_email) if is_anonymous else current_user.email
+    email = (
+        notification_email(reporter_email)
+        if is_anonymous
+        else (reporter or {}).get("email") or current_user.email
+    )
     return await submit_receipt(
         db,
         data,
@@ -141,6 +151,7 @@ async def submit_report_guest(
     category: ReportCategory = Form(...),
     incident_date: str = Form(...),
     location: Optional[str] = Form(None, max_length=255),
+    category_details: Optional[str] = Form(None, max_length=5000),
     reporter_details: str = Form(...),
     files: List[UploadFile] = File(default=[]),
     idempotency_key: uuid.UUID = Header(...),
@@ -154,9 +165,12 @@ async def submit_report_guest(
         category=category.value,
         incident_date=parse_incident(incident_date),
         location=location,
+        category_details=parse_category_details(
+            category.value, category_details, location
+        ),
     )
     return await submit_receipt(
-        db, data, files, idempotency_key, email=reporter["email"], reporter=reporter
+        db, data, files, idempotency_key, email=reporter.get("email"), reporter=reporter
     )
 
 
@@ -170,6 +184,7 @@ async def submit_report_anonymous(
     category: ReportCategory = Form(...),
     incident_date: str = Form(...),
     location: Optional[str] = Form(None, max_length=255),
+    category_details: Optional[str] = Form(None, max_length=5000),
     reporter_email: Optional[str] = Form(None),
     reporter_details: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
@@ -187,6 +202,9 @@ async def submit_report_anonymous(
         category=category.value,
         incident_date=parse_incident(incident_date),
         location=location,
+        category_details=parse_category_details(
+            category.value, category_details, location
+        ),
     )
     return await submit_receipt(
         db,
@@ -203,19 +221,16 @@ async def submit_report_anonymous(
 # ============================================================================
 
 
-@router.get("/track/{tracking_code}", response_model=ReportPublicResponse)
+@router.get("/track/{tracking_code}", response_model=ReportStatusResponse)
 async def track_report(
     tracking_code: str,
     request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
-    x_report_access: Optional[str] = Header(None, max_length=256),
-    authorization: Optional[str] = Header(None),
 ):
+    """Reference-number lookup: status and status history only."""
     response.headers["Cache-Control"] = "no-store"
-    return await public_tracking(
-        db, tracking_code, x_report_access, authorization, request
-    )
+    return await public_tracking(db, tracking_code, request)
 
 
 # ============================================================================

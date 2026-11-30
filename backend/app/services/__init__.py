@@ -19,6 +19,7 @@ This module contains business logic separated from routes:
 
 from datetime import datetime, timedelta, timezone
 import hashlib
+import html
 from typing import Optional, List, BinaryIO
 from passlib.context import CryptContext
 from jose import jwt, JWTError
@@ -779,23 +780,23 @@ class EmailService:
     ) -> str:
         """Generate HTML email template for status updates."""
         status_labels = {
-            ReportStatus.SUBMITTED: "Submitted",
-            ReportStatus.UNDER_REVIEW: "Under Review",
-            ReportStatus.ASSIGNED: "Assigned",
-            ReportStatus.IN_PROGRESS: "In Progress",
-            ReportStatus.AWAITING_ADDITIONAL_INFO: "Awaiting Additional Information",
-            ReportStatus.RESOLVED: "Resolved",
-            ReportStatus.CLOSED: "Closed",
+            ReportStatus.RECEIVED: "Received",
+            ReportStatus.INITIAL_SCREENING: "For Initial Screening",
+            ReportStatus.REFERRED: "Referred",
+            ReportStatus.ACKNOWLEDGED: "Acknowledged by Receiving Office",
+            ReportStatus.FURTHER_COORDINATION: "Further Coordination Needed",
+            ReportStatus.REFERRAL_COMPLETED: "Referral Completed",
+            ReportStatus.CLOSED_NOT_REFERRED: "Closed – Not Referred",
         }
 
         status_colors = {
-            ReportStatus.SUBMITTED: "#3498db",
-            ReportStatus.UNDER_REVIEW: "#f39c12",
-            ReportStatus.ASSIGNED: "#9b59b6",
-            ReportStatus.IN_PROGRESS: "#2980b9",
-            ReportStatus.AWAITING_ADDITIONAL_INFO: "#e67e22",
-            ReportStatus.RESOLVED: "#27ae60",
-            ReportStatus.CLOSED: "#7f8c8d",
+            ReportStatus.RECEIVED: "#3498db",
+            ReportStatus.INITIAL_SCREENING: "#f39c12",
+            ReportStatus.REFERRED: "#9b59b6",
+            ReportStatus.ACKNOWLEDGED: "#2980b9",
+            ReportStatus.FURTHER_COORDINATION: "#e67e22",
+            ReportStatus.REFERRAL_COMPLETED: "#27ae60",
+            ReportStatus.CLOSED_NOT_REFERRED: "#7f8c8d",
         }
 
         color = status_colors.get(new_status, "#3498db")
@@ -806,7 +807,7 @@ class EmailService:
             remarks_html = f"""
             <div style="background: #f8f9fa; border-radius: 8px; padding: 15px; margin: 20px 0; border-left: 4px solid {color};">
                 <p style="margin: 0 0 10px; font-weight: 600; color: #555;">Administrator Remarks:</p>
-                <p style="margin: 0; color: #333;">{remarks}</p>
+                <p style="margin: 0; color: #333;">{html.escape(remarks)}</p>
             </div>
             """
 
@@ -956,34 +957,63 @@ class ReportService:
             .selectinload(ReportTimelineAttachment.attachment),
         ]
 
-    def validate_transition(self, old, new, assigned):
+    # Referral workflow. VoiceED screens reports and forwards them to the
+    # appropriate receiving office; it does not investigate or resolve them.
+    TRANSITIONS = {
+        ReportStatus.RECEIVED: {
+            ReportStatus.INITIAL_SCREENING,
+            ReportStatus.CLOSED_NOT_REFERRED,
+        },
+        ReportStatus.INITIAL_SCREENING: {
+            ReportStatus.REFERRED,
+            ReportStatus.FURTHER_COORDINATION,
+            ReportStatus.CLOSED_NOT_REFERRED,
+        },
+        ReportStatus.REFERRED: {
+            ReportStatus.ACKNOWLEDGED,
+            ReportStatus.FURTHER_COORDINATION,
+        },
+        ReportStatus.ACKNOWLEDGED: {
+            ReportStatus.FURTHER_COORDINATION,
+            ReportStatus.REFERRAL_COMPLETED,
+        },
+        ReportStatus.FURTHER_COORDINATION: {
+            ReportStatus.INITIAL_SCREENING,
+            ReportStatus.REFERRED,
+            ReportStatus.ACKNOWLEDGED,
+            ReportStatus.CLOSED_NOT_REFERRED,
+        },
+        ReportStatus.REFERRAL_COMPLETED: set(),
+        ReportStatus.CLOSED_NOT_REFERRED: set(),
+    }
+    FINAL_STATUSES = {ReportStatus.REFERRAL_COMPLETED, ReportStatus.CLOSED_NOT_REFERRED}
+
+    @staticmethod
+    def has_contact(report):
+        details = report.reporter_details or {}
+        return bool(
+            report.reporter_email
+            or report.user_id
+            or details.get("email")
+            or details.get("other_contact")
+        )
+
+    def validate_transition(self, old, new, assigned, report=None):
         old, new = ReportStatus(old), ReportStatus(new)
-        allowed = {
-            ReportStatus.SUBMITTED: {ReportStatus.UNDER_REVIEW},
-            ReportStatus.UNDER_REVIEW: {
-                ReportStatus.ASSIGNED,
-                ReportStatus.AWAITING_ADDITIONAL_INFO,
-                ReportStatus.CLOSED,
-            },
-            ReportStatus.ASSIGNED: {
-                ReportStatus.IN_PROGRESS,
-                ReportStatus.AWAITING_ADDITIONAL_INFO,
-            },
-            ReportStatus.IN_PROGRESS: {
-                ReportStatus.RESOLVED,
-                ReportStatus.AWAITING_ADDITIONAL_INFO,
-            },
-            ReportStatus.AWAITING_ADDITIONAL_INFO: {
-                ReportStatus.UNDER_REVIEW,
-                ReportStatus.IN_PROGRESS,
-            },
-            ReportStatus.RESOLVED: {ReportStatus.CLOSED},
-            ReportStatus.CLOSED: set(),
-        }
-        if new != old and new not in allowed[old]:
+        if new != old and new not in self.TRANSITIONS[old]:
             raise HTTPException(409, "Invalid report status transition")
-        if new in (ReportStatus.ASSIGNED, ReportStatus.IN_PROGRESS) and not assigned:
-            raise HTTPException(409, "Assign an administrator first")
+        if new != old and new != ReportStatus.CLOSED_NOT_REFERRED and not assigned:
+            raise HTTPException(409, "Assign a designated administrator first")
+        if (
+            new == ReportStatus.FURTHER_COORDINATION
+            and new != old
+            and report is not None
+            and not self.has_contact(report)
+        ):
+            raise HTTPException(
+                409,
+                "The reporter left no contact details, so further coordination is not possible",
+            )
 
     # --- Report Creation ---
 
@@ -1018,6 +1048,7 @@ class ReportService:
             "user_id": user_id if not is_anonymous else None,
             "reporter_email": reporter_email,
             "reporter_details": None if is_anonymous else data.get("reporter_details"),
+            "category_details": data.get("category_details"),
             "submission_key": data.get("submission_key"),
             "submission_fingerprint": data.get("submission_fingerprint"),
             "tracking_access_hash": data.get("tracking_access_hash"),
@@ -1049,8 +1080,8 @@ class ReportService:
         # Create initial timeline entry
         timeline = ReportTimeline(
             report_id=report.id,
-            status=ReportStatus.SUBMITTED,
-            remarks="Report submitted",
+            status=ReportStatus.RECEIVED,
+            remarks="Report received",
             created_by_user_id=user_id if not is_anonymous else None,
         )
         db.add(timeline)
@@ -1243,7 +1274,7 @@ class ReportService:
             if not assignee or not assignee.is_active or not assignee.is_admin:
                 raise HTTPException(422, "Assignee must be an active administrator")
         new_status = ReportStatus(data.get("status", report.status))
-        self.validate_transition(report.status, new_status, assignment)
+        self.validate_transition(report.status, new_status, assignment, report)
         ids = list(dict.fromkeys(data.get("attachment_ids") or []))
         if ids:
             attachments = (
@@ -1283,9 +1314,10 @@ class ReportService:
                         timeline_id=timeline.id, attachment_id=identity
                     )
                 )
-        if new_status == ReportStatus.RESOLVED and not report.resolved_at:
+        # resolved_at / closed_at record when the referral finished or was closed.
+        if new_status == ReportStatus.REFERRAL_COMPLETED and not report.resolved_at:
             report.resolved_at = datetime.utcnow()
-        if new_status == ReportStatus.CLOSED and not report.closed_at:
+        if new_status in self.FINAL_STATUSES and not report.closed_at:
             report.closed_at = datetime.utcnow()
         await db.commit()
         if changed:
@@ -1293,13 +1325,17 @@ class ReportService:
             if report.user_id and not report.is_anonymous:
                 reporter = await profile_service.get_by_id(db, report.user_id)
                 email = reporter.email if reporter else None
+            elif not report.is_anonymous:
+                # Named reports submitted without an account.
+                email = (report.reporter_details or {}).get("email")
             if email:
+                # Reporters receive status changes only; administrator remarks stay internal.
                 await self.email_service.send_status_update(
                     email,
                     report.tracking_code,
                     report.title,
                     new_status,
-                    remarks,
+                    None,
                     f"{settings.FRONTEND_URL.rstrip('/')}/track/{report.tracking_code}",
                 )
         return await self.get_by_id(db, report.id)
@@ -1416,13 +1452,7 @@ class ReportService:
 
         return {
             "total_reports": counts["total"],
-            "pending_reports": counts["submitted"],
-            "under_review_reports": counts["under_review"],
-            "assigned_reports": counts["assigned"],
-            "in_progress_reports": counts["in_progress"],
-            "resolved_reports": counts["resolved"],
-            "closed_reports": counts["closed"],
-            "awaiting_additional_info_reports": counts["awaiting_additional_info"],
+            "status_counts": {status.value: counts[status.value] for status in ReportStatus},
             "anonymous_reports": counts["anonymous"],
             "authenticated_reports": counts["authenticated"],
             "total_users": total_users,

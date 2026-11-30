@@ -30,8 +30,11 @@ def require_super(actor):
 async def assign(db, identity, assignee_id, actor, remarks=None):
     require_super(actor)
     report = await locked_report(db, identity)
-    if report.status in (ReportStatus.RESOLVED, ReportStatus.CLOSED):
-        raise HTTPException(409, "Resolved and closed reports cannot be reassigned")
+    if report.status in (
+        ReportStatus.REFERRAL_COMPLETED,
+        ReportStatus.CLOSED_NOT_REFERRED,
+    ):
+        raise HTTPException(409, "Completed or closed reports cannot be reassigned")
     try:
         identity = uuid.UUID(str(assignee_id))
     except ValueError:
@@ -48,9 +51,9 @@ async def assign(db, identity, assignee_id, actor, remarks=None):
         raise HTTPException(422, "Assignment remarks cannot exceed 200 words")
     previous = str(report.assignee_id) if report.assignee_id else "Unassigned"
     report.assignee_id = assignee.id
-    # The existing assignment workflow enters Assigned; ongoing work retains its stage.
-    if report.status in (ReportStatus.SUBMITTED, ReportStatus.UNDER_REVIEW):
-        report.status = ReportStatus.ASSIGNED
+    # Designating an administrator starts initial screening; later stages keep their status.
+    if report.status == ReportStatus.RECEIVED:
+        report.status = ReportStatus.INITIAL_SCREENING
     report.updated_at = datetime.now(timezone.utc)
     message = f"Assignment: {previous} → {assignee.username} ({assignee.id})"
     if remarks:
@@ -77,9 +80,12 @@ async def reject(db, identity, reason, responsibility_confirmed, actor):
     if responsibility_confirmed is not True:
         raise HTTPException(422, "Confirm responsibility before rejecting this report")
     report = await locked_report(db, identity)
-    if report.status in (ReportStatus.CLOSED, ReportStatus.RESOLVED):
-        raise HTTPException(409, "This report is already resolved or closed")
-    report.status = ReportStatus.CLOSED
+    if report.status in (
+        ReportStatus.REFERRAL_COMPLETED,
+        ReportStatus.CLOSED_NOT_REFERRED,
+    ):
+        raise HTTPException(409, "This report is already completed or closed")
+    report.status = ReportStatus.CLOSED_NOT_REFERRED
     report.closed_at = report.updated_at = datetime.now(timezone.utc)
     db.add(
         ReportTimeline(

@@ -82,6 +82,8 @@ async function submitWizardReport(path, data, files, key, publicSubmission) {
     if (data[field] != null) form.append(field, data[field]);
   if (data.reporter_details)
     form.append('reporter_details', JSON.stringify(data.reporter_details));
+  if (data.category_details)
+    form.append('category_details', JSON.stringify(data.category_details));
   files.forEach((file) => form.append('files', file));
   if (publicSubmission) {
     // Anonymous/guest submissions do not transmit an account token or session cookie.
@@ -123,10 +125,9 @@ export async function submitReportGuest(data, files = [], key) {
 // Public Tracking (No Auth Required)
 // ============================================================================
 
-export async function trackReport(trackingCode, accessToken) {
-  return request(`/tracking/track/${encodeURIComponent(trackingCode)}`, {
-    headers: accessToken ? { 'X-Report-Access': accessToken } : {},
-  });
+// Reference-number lookup: returns status and status history only.
+export async function trackReport(trackingCode) {
+  return request(`/reports/track/${encodeURIComponent(trackingCode)}`);
 }
 
 // ============================================================================

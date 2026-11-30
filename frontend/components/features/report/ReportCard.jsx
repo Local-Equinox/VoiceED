@@ -3,45 +3,15 @@
 
 'use client';
 
-const STATUS_LABELS = {
-  submitted: 'Submitted',
-  under_review: 'Under Review',
-  assigned: 'Assigned',
-  in_progress: 'In Progress',
-  awaiting_additional_info: 'Awaiting Additional Info',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
+import { REPORT_STATUSES, REPORT_CATEGORIES, statusInfo, categoryInfo } from '@/lib/reportCategories';
 
-export const STATUS_COLORS = {
-  submitted: '#3498db',
-  under_review: '#f39c12',
-  assigned: '#9b59b6',
-  in_progress: '#2980b9',
-  awaiting_additional_info: '#e67e22',
-  resolved: '#27ae60',
-  closed: '#7f8c8d',
-};
-
-export const CATEGORY_LABELS = {
-  academic: 'Academic Concern',
-  harassment: 'Harassment or Bullying',
-  safety: 'Facility/Safety Hazard',
-  discrimination: 'Discrimination',
-  mental_health: 'Mental Health Concern',
-  violence: 'Violence or Threat',
-  other: 'Other',
-};
-
-const CATEGORY_ICONS = {
-  academic: 'fas fa-book',
-  harassment: 'fas fa-user-slash',
-  safety: 'fas fa-exclamation-triangle',
-  discrimination: 'fas fa-balance-scale',
-  mental_health: 'fas fa-brain',
-  violence: 'fas fa-fist-raised',
-  other: 'fas fa-ellipsis-h',
-};
+// Kept as named exports for existing admin components.
+export const STATUS_COLORS = Object.fromEntries(
+  Object.entries(REPORT_STATUSES).map(([key, status]) => [key, status.color])
+);
+export const CATEGORY_LABELS = Object.fromEntries(
+  REPORT_CATEGORIES.map((category) => [category.value, category.label])
+);
 
 export function ReportCard({
   report,
@@ -49,10 +19,10 @@ export function ReportCard({
   variant = 'dashboard',
   showActions = false,
 }) {
-  const statusColor = STATUS_COLORS[report.status] || '#7f8c8d';
-  const categoryLabel = CATEGORY_LABELS[report.category] || report.category;
-  const categoryIcon = CATEGORY_ICONS[report.category] || 'fas fa-tag';
-  const statusLabel = STATUS_LABELS[report.status] || report.status;
+  const { color: statusColor, label: statusLabel } = statusInfo(report.status);
+  const category = categoryInfo(report.category);
+  const categoryLabel = category?.label || report.category;
+  const categoryIcon = category?.icon || 'fas fa-tag';
 
   const handleClick = () => {
     if (onClick) {
@@ -88,7 +58,7 @@ export function ReportCard({
           <h3 className="report-card-title">{report.title}</h3>
           <div className="report-card-meta">
             <span className="report-card-tracking">
-              Tracking: <code>{report.tracking_code}</code>
+              Reference: <code>{report.tracking_code}</code>
             </span>
             {variant !== 'tracking' && (
               <>

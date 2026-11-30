@@ -27,7 +27,7 @@ export default function ShareEd() {
   const [success, setSuccess] = useState('');
   const [uploading, setUploading] = useState(false);
   const initialMaterialsSettled = useRef(false);
-  useBlockingLoading(uploading || (isLoggedIn && loading && !initialMaterialsSettled.current));
+  useBlockingLoading(uploading);
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState('');
   const [subject, setSubject] = useState('');

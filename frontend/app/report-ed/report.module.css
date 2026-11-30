@@ -69,3 +69,115 @@
     grid-template-columns: 1fr;
   }
 }
+
+.afterSubmit {
+  margin-bottom: 1.25rem;
+}
+
+.afterSubmit > h3 {
+  margin: 0 0 1rem;
+  text-align: center;
+  color: var(--accent-cyan);
+  font-size: 1.5rem;
+}
+
+.afterSubmit :global(.wellness-grid) {
+  margin-bottom: 1rem;
+}
+
+.scopeNotice {
+  margin: 0 0 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 0 10px 10px 0;
+  background: var(--card-background);
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+
+.scopeNotice i {
+  color: var(--accent-cyan);
+  margin-right: 0.35rem;
+}
+
+.trackPrompt {
+  margin: 0;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.trackPrompt a {
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.emergencyNotice {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  max-width: 760px;
+  margin: 0 auto 1.5rem;
+  padding: 1.1rem 1.25rem;
+  border: 2px solid #e74c3c;
+  border-radius: 14px;
+  background: rgba(231, 76, 60, 0.14);
+  color: var(--text-primary);
+}
+
+.emergencyNotice > i {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+  color: #ff6b5b;
+  font-size: 1.6rem;
+}
+
+.emergencyNotice h3 {
+  margin: 0 0 0.35rem;
+  color: #ff8a7d;
+  font-size: 1.15rem;
+}
+
+.emergencyNotice p {
+  margin: 0 0 0.75rem;
+  line-height: 1.55;
+}
+
+.emergencyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.emergencyActions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid #e74c3c;
+  border-radius: 999px;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.emergencyActions a:hover,
+.emergencyActions a:focus-visible {
+  background: rgba(231, 76, 60, 0.3);
+}
+
+.page :global(#immediate-help) {
+  scroll-margin-top: calc(var(--report-header-height, 128px) + 1rem);
+}
+
+@media (max-width: 600px) {
+  .emergencyNotice {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .emergencyActions a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

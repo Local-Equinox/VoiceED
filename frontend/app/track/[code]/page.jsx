@@ -1,196 +1,173 @@
-// Public Tracking Page - VoiceED
-// Track a report by tracking code (no auth required)
+// Report status page - VoiceED
+// Reference-number lookup (no sign-in). Shows status information only, never report contents.
 
 'use client';
 
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import Link from 'next/link';
 import { usePathname, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer } from '@/components/shared';
-import { ReportCard } from '@/components/features/report';
-import { ReportTimeline } from '@/components/features/report';
-import { trackReport } from '@/services';
 import { useModals } from '@/components/shared/GlobalModals';
-import styles from './tracking.module.css';
+import { TrackLookup } from '@/components/features/report/TrackLookup';
+import { trackReport } from '@/services';
+import { STATUS_PATH, statusInfo } from '@/lib/reportCategories';
+import styles from '../track.module.css';
+
+const formatDate = (value) =>
+  new Date(value).toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 export default function TrackingPage() {
   const pathname = usePathname();
   const params = useParams();
-  const { settingsOpen, setSettingsOpen } = useModals();
+  const { setSettingsOpen } = useModals();
   const [report, setReport] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  useBlockingLoading(isLoading);
   const [error, setError] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const code = decodeURIComponent(params.code || '').toUpperCase();
 
   useEffect(() => {
-    const fetchReport = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        const fragment = new URLSearchParams(window.location.hash.slice(1));
-        let access = fragment.get('access');
-        try {
-          access ||= sessionStorage.getItem(`voiceed:report-access:${params.code}`);
-          if (fragment.has('access')) {
-            sessionStorage.setItem(`voiceed:report-access:${params.code}`, access);
-            window.history.replaceState(
-              window.history.state,
-              '',
-              window.location.pathname + window.location.search
-            );
-          }
-        } catch {
-          // Private browsing can block storage; the fragment still authorizes this request.
-        }
-        const data = await trackReport(params.code, access);
-        setReport(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load report');
-      } finally {
-        setIsLoading(false);
-      }
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+    trackReport(code)
+      .then((data) => active && setReport(data))
+      .catch((err) => active && setError(err instanceof Error ? err.message : 'Failed to load status'))
+      .finally(() => active && setIsLoading(false));
+    return () => {
+      active = false;
     };
-    fetchReport();
-  }, [params.code]);
+  }, [code]);
 
-  const handleSettingsClick = () => {
-    setSettingsOpen(true);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(report.tracking_code);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   };
 
+  let content;
   if (isLoading) {
-    return (
+    content = (
+      <section className={styles.panel} aria-busy="true">
+        <p role="status">Checking status…</p>
+      </section>
+    );
+  } else if (error || !report) {
+    content = (
+      <section className={styles.panel}>
+        <h1>Reference Number Not Found</h1>
+        <p>
+          We couldn&apos;t find a report with <code>{code}</code>. Check the reference number and
+          try again.
+        </p>
+        <TrackLookup initialCode={code} />
+      </section>
+    );
+  } else {
+    const current = statusInfo(report.status);
+    const pathIndex = STATUS_PATH.indexOf(report.status);
+    // Off-path statuses: coordination sits at its last on-path stage; a closed report shows none.
+    const reachedIndex =
+      pathIndex >= 0
+        ? pathIndex
+        : Math.max(
+            -1,
+            ...report.history.map((event) => STATUS_PATH.indexOf(event.status))
+          );
+    content = (
       <>
-        <Navbar
-          currentPage={pathname}
-          variant="public"
-          onSettingsClick={handleSettingsClick}
-        />
-        <main className={`tracking-main ${styles.page}`}>
-          <div className="container">
-            <div className="tracking-loading">
-              <p>Loading report...</p>
-            </div>
+        <section className={styles.panel} aria-labelledby="status-title">
+          <div className={styles.codeRow}>
+            <span>Reference number</span>
+            <code>{report.tracking_code}</code>
+            <button type="button" className={styles.copyButton} onClick={copy} aria-label="Copy reference number">
+              <i className="fas fa-copy" aria-hidden="true"></i>
+            </button>
+            {copied && <span role="status">Copied</span>}
           </div>
-        </main>
-        <Footer />
+          <h1 id="status-title" className={styles.currentStatus} style={{ '--status-color': current.color }}>
+            <i className={current.icon} aria-hidden="true"></i> {current.label}
+          </h1>
+          <p>{current.description}</p>
+          <p className={styles.muted}>
+            Submitted {formatDate(report.submitted_at)}
+            {report.updated_at && <> · Last updated {formatDate(report.updated_at)}</>}
+          </p>
+
+          {report.status !== 'closed_not_referred' && (
+            <ol className={styles.path} aria-label="Referral progress">
+              {STATUS_PATH.map((status, index) => {
+                const info = statusInfo(status);
+                const state =
+                  index < reachedIndex || (index === reachedIndex && report.status === 'referral_completed')
+                    ? 'done'
+                    : index === reachedIndex
+                      ? 'current'
+                      : 'pending';
+                return (
+                  <li key={status} className={styles[state]} aria-current={state === 'current' ? 'step' : undefined}>
+                    <span className={styles.marker}>
+                      {state === 'done' ? <i className="fas fa-check" aria-hidden="true"></i> : index + 1}
+                    </span>
+                    <small>{info.label}</small>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+
+        <section className={styles.panel} aria-labelledby="history-title">
+          <h2 id="history-title">Status History</h2>
+          <ol className={styles.history}>
+            {[...report.history].reverse().map((event, index) => {
+              const info = statusInfo(event.status);
+              return (
+                <li key={`${event.status}-${event.at}-${index}`}>
+                  <i className={info.icon} style={{ color: info.color }} aria-hidden="true"></i>
+                  <div>
+                    <strong>{info.label}</strong>
+                    <time dateTime={event.at}>{formatDate(event.at)}</time>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <p className={styles.muted}>
+            For your privacy, this page never shows what was reported. If you signed in when you
+            reported, you can view your full report from your dashboard.
+          </p>
+        </section>
+
+        <section className={styles.panel}>
+          <h2>Need help?</h2>
+          <p>
+            ReportED forwards reports to the appropriate office; it is not an investigative body.
+            For questions about this reference number, contact the VoiceED team.
+          </p>
+          <Link href="/contacts" className="submit-btn">
+            <i className="fas fa-envelope" aria-hidden="true"></i> Contact VoiceED
+          </Link>
+        </section>
       </>
     );
   }
-
-  if (error || !report) {
-    return (
-      <>
-        <Navbar
-          currentPage={pathname}
-          variant="public"
-          onSettingsClick={handleSettingsClick}
-        />
-        <main className={`tracking-main ${styles.page}`}>
-          <div className="container">
-            <div className="tracking-error">
-              <i className="fas fa-exclamation-triangle"></i>
-              <h2>Report Not Found</h2>
-              <p>
-                {error || 'The tracking code you entered does not match any report.'}
-              </p>
-              <a href="/report" className="btn btn--primary">
-                <i className="fas fa-plus"></i> Submit a New Report
-              </a>
-            </div>
-          </div>
-        </main>
-        <Footer />
-      </>
-    );
-  }
-
-  const formatStatus = (status) => {
-    return status.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase());
-  };
-
-  const getStatusColor = (status) => {
-    const colors = {
-      submitted: '#3498db',
-      under_review: '#f39c12',
-      assigned: '#9b59b6',
-      in_progress: '#2980b9',
-      awaiting_additional_info: '#e67e22',
-      resolved: '#27ae60',
-      closed: '#7f8c8d',
-    };
-    return colors[status] || '#7f8c8d';
-  };
 
   return (
     <>
-      <Navbar
-        currentPage={pathname}
-        variant="public"
-        onSettingsClick={handleSettingsClick}
-      />
-
+      <Navbar currentPage={pathname} onSettingsClick={() => setSettingsOpen(true)} />
       <main className={`tracking-main ${styles.page}`}>
-        <div className="container">
-          {/* Report Header */}
-          <div className="tracking-header">
-            <div className="tracking-header-content">
-              <h1>Report Tracking</h1>
-              <div className="tracking-code-display">
-                <span className="code-label">Tracking Code:</span>
-                <code>{report.tracking_code}</code>
-                <button
-                  className="copy-btn"
-                  type="button"
-                  aria-label="Copy tracking code"
-                  onClick={() => navigator.clipboard.writeText(report.tracking_code)}
-                >
-                  <i className="fas fa-copy"></i>
-                </button>
-              </div>
-            </div>
-
-            <div className="tracking-status">
-              <span
-                className="status-badge"
-                style={{ backgroundColor: getStatusColor(report.status) }}
-              >
-                {formatStatus(report.status)}
-              </span>
-            </div>
-          </div>
-
-          {report.access_required && (
-            <p className={styles.accessNotice} role="status">
-              This code shows limited status only. Open the private tracking link saved
-              after submission for detailed updates and shared evidence. Account owners
-              and authorized staff can also view their reports while signed in.
-            </p>
-          )}
-          {/* Report Summary Card */}
-          <ReportCard report={report} variant="tracking" />
-
-          {/* Timeline */}
-          <div className="tracking-timeline-section">
-            <h3>Progress Timeline</h3>
-            <ReportTimeline
-              timeline={report.timeline || []}
-              currentStatus={report.status}
-            />
-          </div>
-
-          {/* Help */}
-          <div className="tracking-help-section">
-            <h3>Need Help?</h3>
-            <p>
-              If you have questions about this report, contact the VoiceED support team.
-            </p>
-            <a href="/contacts" className="btn btn--secondary">
-              <i className="fas fa-envelope"></i> Contact Support
-            </a>
-          </div>
-        </div>
+        <div className="container">{content}</div>
       </main>
-
       <Footer />
     </>
   );
