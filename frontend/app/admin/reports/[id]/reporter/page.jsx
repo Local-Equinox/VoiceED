@@ -1,5 +1,6 @@
 'use client';
 
+import ReviewFields from '@/components/features/admin/ReviewFields';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { useEffect, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
@@ -81,26 +82,27 @@ export default function ReporterProfilePage() {
             <section className="wellness-card">
               <div className="card-body">
                 <h2>{profile.full_name || profile.username}</h2>
-                <dl className={styles.reporterFields}>
-                  {Object.entries({
-                    'Display name': profile.username,
-                    Email: profile.email,
-                    'School ID': profile.school_id,
-                    Birthday: profile.birthday,
-                    'User ID': profile.id,
-                    'Student verification': profile.is_verified
-                      ? 'Verified'
-                      : 'Not verified',
-                    'Member since': profile.created_at
-                      ? new Date(profile.created_at).toLocaleDateString()
-                      : null,
-                  }).map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value || 'Not provided'}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <div className={styles.reviewColumns}>
+                  <div>
+                    <h3>Identity</h3>
+                    <ReviewFields fields={{
+                      'Display name': profile.username,
+                      Email: profile.email,
+                      'School ID': profile.school_id,
+                      Birthday: profile.birthday,
+                    }} />
+                  </div>
+                  <div>
+                    <h3>Account</h3>
+                    <ReviewFields fields={{
+                      'User ID': profile.id,
+                      'Student verification': profile.is_verified ? 'Verified' : 'Not verified',
+                      'Member since': profile.created_at
+                        ? new Date(profile.created_at).toLocaleDateString()
+                        : null,
+                    }} />
+                  </div>
+                </div>
               </div>
             </section>
           )}

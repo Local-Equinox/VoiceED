@@ -1,5 +1,6 @@
 "use client";
 
+import { Pagination } from '@/components/shared/Pagination';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -260,11 +261,15 @@ export default function ShareEd() {
                       </div>
                     </article>)}
                   </div>}
-                  <div className="carousel-navigation">
-                    <button type="button" className="carousel-btn" disabled={loading || page === 1} onClick={() => setPage(value => value - 1)}><i className="fas fa-chevron-left" /> Previous</button>
-                    <span role="status">Page {page} · {total} resources</span>
-                    <button type="button" className="carousel-btn" disabled={loading || !hasMore} onClick={() => setPage(value => value + 1)}>Next <i className="fas fa-chevron-right" /></button>
-                  </div>
+                  <Pagination
+                    label="Study material pages"
+                    previousDisabled={loading || page === 1}
+                    nextDisabled={loading || !hasMore}
+                    onPrevious={() => setPage(value => value - 1)}
+                    onNext={() => setPage(value => value + 1)}
+                  >
+                    Page {page} &middot; {total} {total === 1 ? 'resource' : 'resources'}
+                  </Pagination>
                 </div>
               </div>
             </div>

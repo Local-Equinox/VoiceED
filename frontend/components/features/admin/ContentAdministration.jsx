@@ -1,4 +1,6 @@
 'use client';
+import ReviewFields from '@/components/features/admin/ReviewFields';
+import { Pagination } from '@/components/shared/Pagination';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -154,28 +156,108 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
         {!historyMode && <>{statisticsError && <p role="alert">{statisticsError}</p>}<ContentStatistics data={aggregates?.session===session?aggregates.value:null} /></>}
         <section aria-label="Moderation tools"><div>
           <nav className={styles.tabs} aria-label="Content administration"><a className="btn btn--secondary" href="/admin" aria-current={!historyMode?'page':undefined}>Content moderation</a><a className="btn btn--secondary" href="/admin/history" aria-current={historyMode?'page':undefined}>Moderation history</a></nav>
-          <div className={`${styles.filters} ${styles.filterBar}`}><label>Content type<select aria-label="Content type" className="filter-select" value={filters.kind} onChange={event => changeFilter('kind', event.target.value)}><option value="">All content</option>{Object.entries(kinds).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-            {view === 'content' && <><label>Removal state<select aria-label="Removal state" className="filter-select" value={filters.state} onChange={event => changeFilter('state', event.target.value)}><option value="visible">Not removed</option><option value="removed">Removed</option><option value="all">All states</option></select></label><label>Sort<select aria-label="Sort content" className="filter-select" value={filters.sort} onChange={event => changeFilter('sort', event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></>}
-            <label>Search<input aria-label="Search moderation content" className="search-input" maxLength={200} value={search} onChange={event => setSearch(event.target.value)} placeholder={view === 'audit' ? 'Title or removal reason' : 'Title or content'} /></label><div className={styles.filterActions}><button type="button" className="btn btn--secondary btn--sm" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh</button><button type="button" className="btn btn--secondary btn--sm" onClick={() => {setSearch('');setDebounced('');setFilters({kind:'',state:'visible',page:1,sort:'newest'});}}>Clear filters</button></div></div>
+          <div className={styles.filterBar}>
+            <div className={styles.filters}>
+              <label>Content type
+                <select className="filter-select" value={filters.kind} onChange={event => changeFilter('kind', event.target.value)}>
+                  <option value="">All content</option>
+                  {Object.entries(kinds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+              </label>
+              {view === 'content' && <>
+                <label>Removal state
+                  <select className="filter-select" value={filters.state} onChange={event => changeFilter('state', event.target.value)}>
+                    <option value="visible">Not removed</option>
+                    <option value="removed">Removed</option>
+                    <option value="all">All states</option>
+                  </select>
+                </label>
+                <label>Sort
+                  <select aria-label="Sort content" className="filter-select" value={filters.sort} onChange={event => changeFilter('sort', event.target.value)}>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                  </select>
+                </label>
+              </>}
+              <label className={styles.wideFilter}>Search
+                <input aria-label="Search moderation content" className="search-input" maxLength={200} value={search} onChange={event => setSearch(event.target.value)} placeholder={view === 'audit' ? 'Title or removal reason' : 'Title or content'} />
+              </label>
+            </div>
+            <div className={styles.filterActions}>
+              <button type="button" className="btn btn--secondary btn--sm" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh</button>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => {
+                setSearch('');
+                setDebounced('');
+                setFilters({ kind: '', state: 'visible', page: 1, sort: 'newest' });
+              }}>Clear filters</button>
+            </div>
+          </div>
           {error && <p role="alert">{error} <button type="button" onClick={() => setRevision(value => value + 1)}>Retry list</button></p>}
           {loading ? <p role="status">Loading content…</p> : !error && visibleData?.items.length === 0 ? <p>No matching content.</p> : <div className={styles.collection}>{visibleData?.items.map(item => view === 'audit' ? <article className={styles.record} key={item.id}><h3>{item.content_title}</h3><p>{item.content_type} #{item.content_id} · {new Date(item.created_at).toLocaleString()} · {item.administrator}</p><p>Reason: {item.reason}</p>{item.policy_reference && <p>Policy explanation: {item.policy_reference}</p>}{item.internal_notes && <p>Administrator-only notes: {item.internal_notes}</p>}<a className="btn btn--secondary btn--sm" href={`/admin/content/${item.content_type}/${item.content_id}`}>Review content</a></article> : <article className={styles.record} key={`${item.kind}:${item.id}`}><h3>{item.title}</h3><p>{item.post_type} #{item.id} · {item.author} · {new Date(item.created_at).toLocaleString()} · <span className={styles.badge}>{item.removed_at ? 'Removed' : 'Not removed'}</span></p><p>{item.excerpt}</p><a className="btn btn--secondary btn--sm" href={`/admin/content/${item.kind}/${item.id}`}>Review content</a></article>)}</div>}
-          <div className={styles.pagination}><button type="button" className="btn btn--secondary btn--sm" disabled={loading || filters.page === 1} onClick={() => setFilters(value => ({ ...value, page: value.page - 1 }))}>Previous</button><span>Page {filters.page} · {visibleData?.total ?? '—'} records</span><button type="button" className="btn btn--secondary btn--sm" disabled={loading || !visibleData?.has_more} onClick={() => setFilters(value => ({ ...value, page: value.page + 1 }))}>Next</button></div>
+          <Pagination
+            label={historyMode ? 'Moderation history pages' : 'Content pages'}
+            previousDisabled={loading || filters.page === 1}
+            nextDisabled={loading || !visibleData?.has_more}
+            onPrevious={() => setFilters(value => ({ ...value, page: value.page - 1 }))}
+            onNext={() => setFilters(value => ({ ...value, page: value.page + 1 }))}
+          >
+            Page {filters.page}{visibleData && <> &middot; {visibleData.total} {visibleData.total === 1 ? 'record' : 'records'}</>}
+          </Pagination>
         </div></section>
         </>}
         {isDetail && <section className="wellness-card" aria-label="Content review"><div className="card-body">
           {detailLoading && <p role="status">Loading review…</p>}{detailError && <p role="alert">{detailError}</p>}
-          {visibleDetail && <><h2>{visibleDetail.title}</h2><p>{visibleDetail.kind} #{visibleDetail.id} · {visibleDetail.author} · {new Date(visibleDetail.created_at).toLocaleString()}</p><RichBody body={visibleDetail.body} fallback={visibleDetail.text || ''} />
-            {visibleDetail.parent && <a href={`/admin/content/${visibleDetail.parent.kind}/${visibleDetail.parent.id}`}>Review parent post</a>}
-            {visibleDetail.file_url && <button type="button" className="btn btn--secondary" onClick={() => downloadResource(visibleDetail)}>Download resource file</button>}
-            {visibleDetail.attachments?.map(file => <button type="button" key={file.id} className="btn btn--secondary" onClick={() => attachment(file)}>{file.filename}</button>)}
+          {visibleDetail && <>
+            <h2>{visibleDetail.title}</h2>
+            <ReviewFields fields={{
+              'Content type': kinds[visibleDetail.kind] || visibleDetail.kind,
+              'Record ID': String(visibleDetail.id),
+              Author: visibleDetail.author,
+              Published: new Date(visibleDetail.created_at).toLocaleString(),
+            }} />
 
-            {visibleDetail.removed_at ? <p>Removed on {new Date(visibleDetail.removed_at).toLocaleString()}.</p> : <form onSubmit={remove} className={styles.removal}>
-              <label>Reason for removal (sent to author)<textarea aria-label="Removal reason" required maxLength={5000} disabled={saving} value={reason} onChange={event => setReason(event.target.value)} /></label>
-              <label>Policy explanation (optional, sent to author)<textarea aria-label="Policy explanation" maxLength={1000} disabled={saving} value={policy} onChange={event => setPolicy(event.target.value)} /></label>
-              <label>Administrator-only notes (optional)<textarea aria-label="Internal notes" maxLength={5000} disabled={saving} value={notes} onChange={event => setNotes(event.target.value)} /></label>
-              <div className="voiceed-actions voiceed-actions--separated"><button type="submit" className="btn btn--danger" disabled={saving || !reason.trim()}>{saving ? 'Removing…' : 'Remove content and notify author'}</button></div>
-            </form>}
-            {visibleDetail.history?.items.map(action => <article key={action.id}><h4>Removal record</h4><p>{action.administrator} · {new Date(action.created_at).toLocaleString()}</p><p>Reason: {action.reason}</p>{action.policy_reference && <p>Policy explanation: {action.policy_reference}</p>}{action.internal_notes && <p>Administrator-only notes: {action.internal_notes}</p>}<p>{action.notification_id ? 'Author message recorded.' : action.author_available ? 'Author message is no longer retained.' : 'No linked author account.'}</p></article>)}
+            <div className={styles.reviewGroup}>
+              <h3>Published content</h3>
+              <RichBody body={visibleDetail.body} fallback={visibleDetail.text || ''} />
+              {(visibleDetail.parent || visibleDetail.file_url || visibleDetail.attachments?.length > 0) && (
+                <div className="voiceed-actions">
+                  {visibleDetail.parent && <a className="btn btn--secondary" href={`/admin/content/${visibleDetail.parent.kind}/${visibleDetail.parent.id}`}>Review parent post</a>}
+                  {visibleDetail.file_url && <button type="button" className="btn btn--secondary" onClick={() => downloadResource(visibleDetail)}>Download resource file</button>}
+                  {visibleDetail.attachments?.map(file => <button type="button" key={file.id} className="btn btn--secondary" onClick={() => attachment(file)}>{file.filename}</button>)}
+                </div>
+              )}
+            </div>
+
+            <div className={styles.reviewGroup}>
+              <h3>Moderation</h3>
+              {visibleDetail.removed_at ? <p>Removed on {new Date(visibleDetail.removed_at).toLocaleString()}.</p> : (
+                <form onSubmit={remove} className={styles.removal}>
+                  <label>Reason for removal (sent to author)<textarea aria-label="Removal reason" required maxLength={5000} disabled={saving} value={reason} onChange={event => setReason(event.target.value)} /></label>
+                  <label>Policy explanation (optional, sent to author)<textarea aria-label="Policy explanation" maxLength={1000} disabled={saving} value={policy} onChange={event => setPolicy(event.target.value)} /></label>
+                  <label>Administrator-only notes (optional)<textarea aria-label="Internal notes" maxLength={5000} disabled={saving} value={notes} onChange={event => setNotes(event.target.value)} /></label>
+                  <div className="voiceed-actions"><button type="submit" className="btn btn--danger" disabled={saving || !reason.trim()}>{saving ? 'Removing…' : 'Remove content and notify author'}</button></div>
+                </form>
+              )}
+            </div>
+            {visibleDetail.history?.items?.length > 0 && (
+              <div className={styles.reviewGroup}>
+                <h3>Moderation history</h3>
+                <div className={styles.reviewHistory}>
+                  {visibleDetail.history.items.map(action => (
+                    <article key={action.id}>
+                      <ReviewFields fields={{
+                        Administrator: action.administrator,
+                        Date: new Date(action.created_at).toLocaleString(),
+                      }} />
+                      <p>Reason: {action.reason}</p>
+                      {action.policy_reference && <p>Policy explanation: {action.policy_reference}</p>}
+                      {action.internal_notes && <p>Administrator-only notes: {action.internal_notes}</p>}
+                      <p>{action.notification_id ? 'Author message recorded.' : action.author_available ? 'Author message is no longer retained.' : 'No linked author account.'}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
           </>}
         </div></section>}
       </>}

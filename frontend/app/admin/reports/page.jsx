@@ -3,6 +3,7 @@
 
 'use client';
 
+import { Pagination } from '@/components/shared/Pagination';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
@@ -290,106 +291,108 @@ export default function AdminReportsPage() {
           )}
 
           {/* Filters */}
-          <div className={`${styles.filters} ${styles.filterBar}`}>
-            <div className="filter-group">
-              <label htmlFor="assigneeFilter" className="filter-label">
-                Assigned administrator
-              </label>
-              <select
-                id="assigneeFilter"
-                value={filters.assignee_id || ''}
-                onChange={(event) =>
-                  handleFilterChange('assignee_id', event.target.value || undefined)
-                }
-              >
-                <option value="">All administrators</option>
-                {filters.assignee_id &&
-                  !assignees.some(
-                    (user) => String(user.id) === filters.assignee_id
-                  ) && (
-                    <option value={filters.assignee_id}>Selected administrator</option>
-                  )}
-                {assignees.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.full_name || user.username}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="adminReportSearch" className="filter-label">
-                Search reports
-              </label>
-              <input
-                id="adminReportSearch"
-                className="search-input"
-                maxLength={200}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Title, description or tracking code"
-              />
-            </div>
-            <div className="filter-group">
-              <label htmlFor="statusFilter" className="filter-label">
-                Status
-              </label>
-              <select
-                id="statusFilter"
-                className="filter-select"
-                value={filters.status || ''}
-                onChange={(e) =>
-                  handleFilterChange('status', e.target.value || undefined)
-                }
-              >
-                {statusOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="categoryFilter" className="filter-label">
-                Category
-              </label>
-              <select
-                id="categoryFilter"
-                className="filter-select"
-                value={filters.category || ''}
-                onChange={(e) =>
-                  handleFilterChange('category', e.target.value || undefined)
-                }
-              >
-                {categoryOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="anonymityFilter" className="filter-label">
-                Type
-              </label>
-              <select
-                id="anonymityFilter"
-                className="filter-select"
-                value={
-                  filters.is_anonymous === undefined ? '' : String(filters.is_anonymous)
-                }
-                onChange={(e) =>
-                  handleFilterChange(
-                    'is_anonymous',
-                    e.target.value === '' ? undefined : e.target.value === 'true'
-                  )
-                }
-              >
-                {anonymityOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+          <div className={styles.filterBar}>
+            <div className={styles.filters}>
+              <div>
+                <label htmlFor="assigneeFilter" className="filter-label">
+                  Assigned administrator
+                </label>
+                <select
+                  id="assigneeFilter"
+                  value={filters.assignee_id || ''}
+                  onChange={(event) =>
+                    handleFilterChange('assignee_id', event.target.value || undefined)
+                  }
+                >
+                  <option value="">All administrators</option>
+                  {filters.assignee_id &&
+                    !assignees.some(
+                      (user) => String(user.id) === filters.assignee_id
+                    ) && (
+                      <option value={filters.assignee_id}>Selected administrator</option>
+                    )}
+                  {assignees.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.full_name || user.username}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.wideFilter}>
+                <label htmlFor="adminReportSearch" className="filter-label">
+                  Search reports
+                </label>
+                <input
+                  id="adminReportSearch"
+                  className="search-input"
+                  maxLength={200}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Title, description or tracking code"
+                />
+              </div>
+              <div>
+                <label htmlFor="statusFilter" className="filter-label">
+                  Status
+                </label>
+                <select
+                  id="statusFilter"
+                  className="filter-select"
+                  value={filters.status || ''}
+                  onChange={(e) =>
+                    handleFilterChange('status', e.target.value || undefined)
+                  }
+                >
+                  {statusOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="categoryFilter" className="filter-label">
+                  Category
+                </label>
+                <select
+                  id="categoryFilter"
+                  className="filter-select"
+                  value={filters.category || ''}
+                  onChange={(e) =>
+                    handleFilterChange('category', e.target.value || undefined)
+                  }
+                >
+                  {categoryOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="anonymityFilter" className="filter-label">
+                  Type
+                </label>
+                <select
+                  id="anonymityFilter"
+                  className="filter-select"
+                  value={
+                    filters.is_anonymous === undefined ? '' : String(filters.is_anonymous)
+                  }
+                  onChange={(e) =>
+                    handleFilterChange(
+                      'is_anonymous',
+                      e.target.value === '' ? undefined : e.target.value === 'true'
+                    )
+                  }
+                >
+                  {anonymityOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className={styles.filterActions}>
               <button
@@ -405,7 +408,7 @@ export default function AdminReportsPage() {
               </button>
               <button
                 type="button"
-                className="btn btn--secondary btn--sm filter-reset"
+                className="btn btn--secondary btn--sm"
                 onClick={() => {
                   setSearch('');
                   setFilters({ page: 1, limit: 20 });
@@ -450,27 +453,15 @@ export default function AdminReportsPage() {
               </>
             )}
           </div>
-          <div className={styles.pagination} aria-label="Report pages">
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              disabled={isLoading || filters.page === 1}
-              onClick={() => handlePageChange(filters.page - 1)}
-            >
-              Previous
-            </button>
-            <span>
-              Page {filters.page} of {Math.max(1, totalPages)} · {total} reports
-            </span>
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              disabled={isLoading || filters.page >= totalPages}
-              onClick={() => handlePageChange(filters.page + 1)}
-            >
-              Next
-            </button>
-          </div>
+          <Pagination
+            label="Report pages"
+            previousDisabled={isLoading || filters.page === 1}
+            nextDisabled={isLoading || filters.page >= totalPages}
+            onPrevious={() => handlePageChange(filters.page - 1)}
+            onNext={() => handlePageChange(filters.page + 1)}
+          >
+            Page {filters.page} of {Math.max(1, totalPages)} &middot; {total} {total === 1 ? 'report' : 'reports'}
+          </Pagination>
         </div>
       </main>
 

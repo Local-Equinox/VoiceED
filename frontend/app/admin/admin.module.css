@@ -33,8 +33,7 @@
   color: inherit;
   min-width: 0;
 }
-.tabs,
-.pagination {
+.tabs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -220,11 +219,19 @@
   box-shadow: inset 0 -2px 0 var(--accent-cyan);
 }
 .filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 0.85rem;
-  margin: 1rem 0 1.25rem;
+}
+.filters > * {
+  display: grid;
+  flex: 1 1 9rem;
+  min-width: 0;
+  gap: 0.4rem;
+}
+.filters > .wideFilter {
+  flex: 1.6 1 14rem;
 }
 .collection {
   display: grid;
@@ -305,22 +312,52 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 1rem;
 }
-.accountMetadata {
+.reviewColumns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 1rem;
-  margin: 1.25rem 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
 }
-.accountMetadata dt {
+.reviewColumns > div + div {
+  border-inline-start: 1px solid var(--border-glow);
+  padding-inline-start: 1.25rem;
+}
+.reviewColumns h3,
+.reviewGroup h3 {
+  margin: 0 0 0.85rem;
+  font-size: 1rem;
+}
+.reviewFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.9rem 1.25rem;
+  margin: 0;
+}
+.reviewFields dt {
   color: var(--text-secondary);
   font-size: 0.8rem;
 }
-.accountMetadata dd {
+.reviewFields dd {
   margin: 0.35rem 0 0;
   font-size: 0.9rem;
 }
-.accountFields > label:has(textarea),
-.accountFields > :global(.voiceed-actions) {
+.reviewGroup,
+.reviewHistory > article + article,
+.activitySection {
+  border-top: 1px solid var(--border-glow);
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+}
+.reviewHistory {
+  margin-bottom: 1.25rem;
+}
+.accountActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.accountReason,
+.accountActions {
   grid-column: 1 / -1;
 }
 .page .checkLabel {
@@ -533,37 +570,27 @@
   background: var(--primary-dark);
   color: var(--text-primary);
 }
-.pagination {
-  justify-content: flex-end;
-  gap: 0.65rem;
-  font-size: 0.85rem;
-}
-.pagination span {
-  margin-right: auto;
-  color: var(--text-secondary);
-}
 .filterBar {
-  padding: 1.25rem;
+  padding: clamp(0.85rem, 2vw, 1.25rem);
   border: 1px solid var(--border-glow);
   border-radius: 16px;
   background: var(--card-background);
-  margin-top: 1.5rem;
+  margin: 1.5rem 0 1.25rem;
 }
 .filterActions {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.65rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-glow);
 }
 .filters label {
   font-size: 0.825rem;
   color: var(--text-secondary);
   font-weight: 500;
-}
-.page :global(.filter-reset) {
-  align-self: end;
 }
 .page :global(.report-card--admin) {
   padding: 1.5rem;
@@ -625,6 +652,8 @@
   align-items: center;
   gap: 0.65rem 1.25rem;
   margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-glow);
   color: var(--text-secondary);
   font-size: 0.85rem;
 }
@@ -1074,11 +1103,13 @@
   .headerActions {
     width: 100%;
   }
-  .pagination {
-    justify-content: space-between;
+  .reviewColumns {
+    grid-template-columns: 1fr;
   }
-  .pagination span {
-    flex-basis: 100%;
-    order: -1;
+  .reviewColumns > div + div {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border-glow);
+    padding-inline-start: 0;
+    padding-top: 1.25rem;
   }
 }

@@ -183,16 +183,12 @@
   height: 70px;
   object-fit: contain;
 }
-.inspire-attachments,
-.inspire-pagination {
+.inspire-attachments {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   margin-top: 1rem;
-}
-.inspire-pagination {
-  justify-content: center;
 }
 .inspire-dialog button:disabled,
 .inspire-page button:disabled {
@@ -300,4 +296,19 @@ a.sidebar-tab,
 a.post-interaction-btn,
 a.quote-btn {
   text-decoration: none;
+}
+.inspire-page .feed-header > .header-actions {
+  width: 100%;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-glow);
+}
+.inspire-page .header-actions > .search-bar {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.inspire-page .header-actions .search-input {
+  width: 100%;
+}
+.inspire-page .header-actions > .create-post-btn {
+  flex: 0 0 auto;
 }
