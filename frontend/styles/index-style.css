@@ -156,11 +156,7 @@ body {
 
 /* Keep the themed artwork anchored to the viewport across route changes. */
 body::before {
-  --background-shade: color-mix(
-    in srgb,
-    color-mix(in srgb, #000 65%, var(--primary-dark)) 40%,
-    transparent
-  );
+  --background-shade: color-mix(in srgb, #000 65%, var(--primary-dark));
   content: '';
   position: fixed;
   inset: 0 0 auto;
@@ -169,7 +165,10 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
-    linear-gradient(var(--background-shade), var(--background-shade)),
+    linear-gradient(
+      color-mix(in srgb, var(--background-shade) 70%, transparent) 0% 38%,
+      color-mix(in srgb, var(--background-shade) 43%, transparent) 82%
+    ),
     url('/night-cityscape.webp');
   background-position: center;
   background-size: cover;
