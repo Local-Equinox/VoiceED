@@ -1,21 +1,32 @@
 "use client";
 
 import { Pagination } from '@/components/shared/Pagination';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Navbar, Footer } from '@/components/shared';
 import { useAuth } from '@/hooks';
 import { useModals } from '@/components/shared/GlobalModals';
-import { shareService } from '@/services/share';
-import { downloadMaterial } from '@/lib/downloadMaterial';
+import { shareErrorMessage, shareService } from '@/services/share';
+import { downloadMaterial, getMaterialExtension } from '@/lib/downloadMaterial';
 import './share.css';
 
 const PAGE_SIZE = 6;
-const fileFormat = material => material.file_url.split('?')[0].split('.').pop().toLowerCase();
 const canPreview = material => ['application/pdf', 'image/png', 'image/jpeg'].includes(material.file_type);
-const resourceType = material => material.file_type.startsWith('image/') ? 'image'
-  : /powerpoint|presentation/.test(material.file_type) ? 'presentation' : 'document';
+const resourceIcon = material => material.file_type?.startsWith('image/') ? 'fas fa-file-image'
+  : getMaterialExtension(material) === 'pdf' ? 'fas fa-file-pdf' : 'fas fa-file-alt';
+
+function ShareError({ message, onRetry }) {
+  if (!message) return null;
+  return (
+    <div className="share-feedback" role="alert">
+      <i className="fas fa-exclamation-circle" aria-hidden="true" />
+      <p>{message}</p>
+      {onRetry && <button type="button" className="btn btn--secondary btn--sm" onClick={onRetry}>Retry</button>}
+    </div>
+  );
+}
 
 export default function ShareEd() {
   const pathname = usePathname();
@@ -23,12 +34,12 @@ export default function ShareEd() {
   const { setSettingsOpen, setUserMenuOpen, setLoginRequiredOpen } = useModals();
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
+  const [downloadError, setDownloadError] = useState(null);
   const [uploadError, setUploadError] = useState('');
   const [success, setSuccess] = useState('');
   const [uploading, setUploading] = useState(false);
-  const initialMaterialsSettled = useRef(false);
-  useBlockingLoading(uploading || (isLoggedIn && loading && !initialMaterialsSettled.current));
+  useBlockingLoading(uploading);
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState('');
   const [subject, setSubject] = useState('');
@@ -41,6 +52,7 @@ export default function ShareEd() {
   const [locationReady, setLocationReady] = useState(false);
   const [subjects, setSubjects] = useState([]);
   const [subjectError, setSubjectError] = useState('');
+  const [subjectRevision, setSubjectRevision] = useState(0);
   const [sort, setSort] = useState('newest');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -50,6 +62,7 @@ export default function ShareEd() {
   identity.current = currentUser?.id;
   const [preview, setPreview] = useState(null);
   const [previewFile, setPreviewFile] = useState(null);
+  const [previewRevision, setPreviewRevision] = useState(0);
   const [selectedFile, setSelectedFile] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -68,7 +81,7 @@ export default function ShareEd() {
   useEffect(() => {
     const controller = new AbortController();
     if (isLoading || !locationReady) return () => controller.abort();
-    setMaterials([]); setTotal(0); setHasMore(false); setLoading(isLoggedIn); setError('');
+    setMaterials([]); setTotal(0); setHasMore(false); setLoading(isLoggedIn); setListError(''); setDownloadError(null);
     if (!isLoggedIn) return () => controller.abort();
     const load = async () => {
       try {
@@ -78,13 +91,14 @@ export default function ShareEd() {
         if (!data || !Array.isArray(data.items)) throw new Error('Unable to read study materials.');
         if (!controller.signal.aborted) {
           setMaterials(data.items); setTotal(data.total); setHasMore(data.has_more);
-          if (page > 1 && data.items.length === 0) setPage(Math.max(1, data.total_pages));
+          if (page > 1 && data.items.length === 0) setPage(Math.max(1, data.total_pages || 1));
         }
       } catch (err) {
-        if (!controller.signal.aborted) setError(err.message || 'Unable to load materials. Please try again.');
+        if (!controller.signal.aborted) {
+          setListError(shareErrorMessage(err, 'Unable to load study materials. Please try again.'));
+        }
       } finally {
         if (!controller.signal.aborted) {
-          initialMaterialsSettled.current = true;
           setLoading(false);
         }
       }
@@ -96,10 +110,17 @@ export default function ShareEd() {
     const controller = new AbortController();
     setSubjects([]); setSubjectError('');
     if (!isLoading && isLoggedIn) shareService.getSubjects({ signal: controller.signal })
-      .then(values => { if (!controller.signal.aborted) setSubjects(values); })
-      .catch(err => { if (!controller.signal.aborted) setSubjectError(err.message || 'Unable to load subjects.'); });
+      .then(values => {
+        if (!Array.isArray(values)) throw new Error('Unexpected subject list');
+        if (!controller.signal.aborted) setSubjects(values);
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setSubjectError(shareErrorMessage(err, 'Unable to load subjects. You can still use the other filters.'));
+        }
+      });
     return () => controller.abort();
-  }, [isLoading, isLoggedIn, currentUser?.id, revision]);
+  }, [isLoading, isLoggedIn, currentUser?.id, subjectRevision]);
   useEffect(() => { setUploadOpen(false); setPreview(null); setSelectedFile(null); setUploadError(''); }, [currentUser?.id]);
   useEffect(() => {
     if (!uploadOpen) return;
@@ -128,18 +149,17 @@ export default function ShareEd() {
           url = URL.createObjectURL(blob);
           setPreviewFile({ id: preview.id, url });
         })
-        .catch(() => {
-          if (!controller.signal.aborted) setPreviewFile({ id: preview.id, error: true });
+        .catch(err => {
+          if (!controller.signal.aborted) {
+            setPreviewFile({ id: preview.id, error: shareErrorMessage(err, 'Unable to load this preview. Try again or download the file.') });
+          }
         });
     }
-    const close = event => { if (event.key === 'Escape') setPreview(null); };
-    window.addEventListener('keydown', close);
     return () => {
       controller.abort();
-      window.removeEventListener('keydown', close);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [preview]);
+  }, [preview, previewRevision]);
 
   const formats = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'png', 'jpeg'];
 
@@ -171,19 +191,27 @@ export default function ShareEd() {
       setUploadOpen(false);
       setPage(1);
       setRevision(value => value + 1);
+      setSubjectRevision(value => value + 1);
     } catch (err) {
-      if (identity.current === owner) setUploadError(err.message || 'Upload failed. Please try again.');
+      if (identity.current === owner) {
+        setUploadError(shareErrorMessage(err, 'Unable to upload this file. Check the file and try again.'));
+      }
     } finally { uploadLock.current = false; setUploading(false); }
   };
   const download = async material => {
     const owner = currentUser?.id;
-    setError('');
+    setDownloadError(null);
     try {
       const blob = await shareService.getFile(material.id);
       if (identity.current !== owner) return;
       downloadMaterial(blob, material);
-    } catch {
-      if (identity.current === owner) setError('Unable to download this file. Please try again.');
+    } catch (err) {
+      if (identity.current === owner) {
+        setDownloadError({
+          id: material.id,
+          message: shareErrorMessage(err, 'Unable to download this file. Please try again.'),
+        });
+      }
       return;
     }
     try {
@@ -217,7 +245,7 @@ export default function ShareEd() {
                   <button type="button" className="search-btn" aria-label="Search" onClick={() => { setDebouncedSearch(search.trim()); setPage(1); }}><i className="fas fa-search" /></button>
                 </div>
                 <div className="filter-container">
-                  {subjectError && <p role="alert">{subjectError} <button type="button" onClick={() => setRevision(value => value + 1)}>Retry</button></p>}
+                  <ShareError message={subjectError} onRetry={() => setSubjectRevision(value => value + 1)} />
                   <div className="filter-group"><label htmlFor="subjectFilter">Subject/Course</label>
                     <select id="subjectFilter" className="filter-select" value={subject} onChange={event => { setSubject(event.target.value); setPage(1); }}>
                       <option value="">All Subjects</option>{subjects.map(value => <option key={value}>{value}</option>)}
@@ -243,25 +271,28 @@ export default function ShareEd() {
               <div className="card-header"><div className="card-icon"><i className="fas fa-book" /></div><h3>Study materials</h3></div>
               <div className="card-body">
                 <div className="resources-carousel" aria-busy={loading || isLoading}>
-                  {(loading || isLoading) && <p role="status">Loading study materials...</p>}
-                  {error && <div role="alert" className="error-message">{error} <button type="button" onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
-                  {!isLoading && !isLoggedIn && <p>Sign in to browse and share study materials. <a href="/login">Log in</a></p>}
-                  {!loading && isLoggedIn && !error && materials.length === 0 && <p role="status">{debouncedSearch || subject || type || format ? 'No materials match your filters.' : 'No study materials have been shared yet. Be the first to upload one.'}</p>}
-                  {!loading && !error && <div className="resources-grid">
+                  {(isLoading || (isLoggedIn && loading)) && <p className="share-library-status" role="status">Loading study materials…</p>}
+                  <ShareError message={listError} onRetry={() => setRevision(value => value + 1)} />
+                  {!isLoading && !isLoggedIn && <p className="share-library-status">Sign in to browse and share study materials. <a href="/login">Log in</a></p>}
+                  {!loading && isLoggedIn && !listError && materials.length === 0 && <p className="share-library-status" role="status">{debouncedSearch || subject || type || format ? 'No materials match your filters.' : 'No study materials have been shared yet.'}</p>}
+                  {!loading && isLoggedIn && materials.length > 0 && <div className="resources-grid">
                     {materials.map(material => <article className="resource-card" key={material.id}>
-                      <div className="resource-preview"><i className={resourceType(material) === 'image' ? 'fas fa-file-image' : fileFormat(material) === 'pdf' ? 'fas fa-file-pdf' : 'fas fa-file-alt'} /></div>
+                      <div className="resource-preview"><i className={resourceIcon(material)} aria-hidden="true" /></div>
                       <div className="resource-info">
                         <h4 className="resource-title">{material.title}</h4>
                         <p className="resource-uploader">Uploaded by: {material.is_anonymous ? 'Anonymous Student' : material.uploader_name || 'Community member'}</p>
-                        <div className="resource-meta"><span>{material.subject}</span><span>{fileFormat(material).toUpperCase()}</span><span><i className="fas fa-download" /> {material.download_count}</span></div>
+                        <div className="resource-meta"><span>{material.subject}</span><span>{getMaterialExtension(material).toUpperCase() || 'File'}</span><span><i className="fas fa-download" /> {material.download_count}</span></div>
                         <div className="resource-actions">
                           <button type="button" className="download-btn" onClick={() => download(material)}><i className="fas fa-download" /> Download</button>
                           <button type="button" className="preview-btn" onClick={() => { setPreviewFile(null); setPreview(material); }}><i className="fas fa-eye" /> Preview</button>
                         </div>
+                        {downloadError?.id === material.id && (
+                          <ShareError message={downloadError.message} onRetry={() => download(material)} />
+                        )}
                       </div>
                     </article>)}
                   </div>}
-                  <Pagination
+                  {isLoggedIn && !listError && (hasMore || page > 1) && <Pagination
                     label="Study material pages"
                     previousDisabled={loading || page === 1}
                     nextDisabled={loading || !hasMore}
@@ -269,7 +300,7 @@ export default function ShareEd() {
                     onNext={() => setPage(value => value + 1)}
                   >
                     Page {page} &middot; {total} {total === 1 ? 'resource' : 'resources'}
-                  </Pagination>
+                  </Pagination>}
                 </div>
               </div>
             </div>
@@ -288,7 +319,7 @@ export default function ShareEd() {
                   <fieldset disabled={uploading} style={{ border: 0, padding: 0, display: 'contents' }}>
                     <div className="form-group"><label htmlFor="resourceTitle">Title</label><input id="resourceTitle" name="title" className="upload-input" required maxLength={200} placeholder="e.g., CCC121 Midterm Reviewer - Data Structures" /></div>
                     <div className="form-group"><label htmlFor="subjectCode">Subject / Course Code</label><input id="subjectCode" name="subject" className="upload-input" required maxLength={100} placeholder="e.g., CCC121" /></div>
-                    <div className="form-group"><label htmlFor="resourceDescription">Description (Optional)</label><textarea id="resourceDescription" name="description" className="upload-input" rows={3} placeholder="Describe your notes, reviewer, or study material" /></div>
+                    <div className="form-group"><label htmlFor="resourceDescription">Description (Optional)</label><textarea id="resourceDescription" name="description" className="upload-input" rows={3} maxLength={10000} placeholder="Describe your notes, reviewer, or study material" /></div>
                     <div className="form-group">
                       <label htmlFor="resourceFile">File Upload</label>
                       <div className="file-upload-area" role="button" tabIndex={0} onClick={() => !uploading && fileInputRef.current?.click()} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (!uploading) fileInputRef.current?.click(); } }} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!uploading) selectFile(event.dataTransfer.files[0]); }}>
@@ -297,7 +328,7 @@ export default function ShareEd() {
                       </div>
                     </div>
                     <div className="form-group"><label className="anonymity-toggle"><input type="checkbox" name="is_anonymous" /><span className="toggle-slider" /><span className="toggle-text">Upload anonymously</span></label><p className="anonymity-note">Your identity will be hidden from other students.</p></div>
-                    {uploadError && <p className="error-message" role="alert">{uploadError}</p>}
+                    <ShareError message={uploadError} />
                     {success && <p className="success-message" role="status">{success}</p>}
                     <button type="submit" className="submit-btn"><i className="fas fa-upload" /> {uploading ? 'Uploading...' : 'Upload Resource'}</button>
                   </fieldset>
@@ -308,19 +339,35 @@ export default function ShareEd() {
           </section>
         </div>
       </div>}
-      {preview && <div className="modal" role="dialog" aria-modal="true" aria-label="Resource preview" style={{ display: 'flex' }} onClick={() => setPreview(null)}>
-        <div className="modal-content preview-modal-content" onClick={event => event.stopPropagation()}>
-          <button type="button" className="close-button" aria-label="Close preview" onClick={() => setPreview(null)}>&times;</button>
-          <h2>{preview.title}</h2><p>{preview.description}</p>
+      {preview && (
+        <ConfirmationDialog
+          open
+          title={preview.title}
+          onCancel={() => setPreview(null)}
+          hideActions
+          dialogRole="dialog"
+          className="share-preview-dialog"
+        >
+          {preview.description && <p>{preview.description}</p>}
           {!canPreview(preview) ? <p>Preview is unavailable for this format. Download the file to open it.</p>
-            : previewFile?.error ? <p role="alert">Unable to load this preview. Please try again.</p>
+            : previewFile?.error ? (
+              <ShareError message={previewFile.error} onRetry={() => {
+                setPreviewFile(null);
+                setPreviewRevision(value => value + 1);
+              }} />
+            )
             : !previewFile?.url ? <p role="status">Loading preview…</p>
             : preview.file_type === 'application/pdf' ? <div className="preview-container"><iframe src={previewFile.url} title={preview.title} /></div>
-            : <img src={previewFile.url} alt={preview.title} style={{ maxWidth: '100%', maxHeight: '60vh' }} onError={() => setPreviewFile({ error: true })} />}
-          {error && <p role="alert">{error}</p>}
-          <button type="button" className="download-btn" onClick={() => download(preview)}>Download</button>
-        </div>
-      </div>}
+            : <img src={previewFile.url} alt={preview.title} style={{ maxWidth: '100%', maxHeight: '60vh' }} onError={() => setPreviewFile({ error: 'Unable to display this image. Try downloading it.' })} />}
+          {downloadError?.id === preview.id && (
+            <ShareError message={downloadError.message} onRetry={() => download(preview)} />
+          )}
+          <div className="voiceed-actions">
+            <button type="button" className="btn btn--secondary" onClick={() => setPreview(null)}>Close</button>
+            <button type="button" className="btn btn--primary" onClick={() => download(preview)}>Download</button>
+          </div>
+        </ConfirmationDialog>
+      )}
     </>
   );
 }

@@ -43,6 +43,7 @@ def query_materials(
                 SharedMaterial.subject,
                 SharedMaterial.file_url,
                 SharedMaterial.file_type,
+                SharedMaterial.filename,
                 SharedMaterial.download_count,
                 SharedMaterial.is_anonymous,
                 SharedMaterial.created_at,
