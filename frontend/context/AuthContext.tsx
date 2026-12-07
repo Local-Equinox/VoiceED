@@ -174,9 +174,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!response.ok) {
         if (response.status === 401)
-          throw new Error('Incorrect email or password. Please try again.');
+          throw new Error('Check your login details and confirm your email before signing in.');
         if (response.status === 429)
           throw new Error('Too many login attempts. Please try again later.');
+        if (response.status === 503)
+          throw new Error('Email and password sign-in is temporarily unavailable. Try again later.');
         throw new Error('Something went wrong. Please try again later.');
       }
 
@@ -255,10 +257,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        if ([400, 409, 422].includes(response.status) && typeof body?.detail === 'string') {
+          throw new Error(body.detail);
+        }
         if (response.status === 422)
           throw new Error('Check the information you entered and try again.');
         if (response.status === 429)
           throw new Error('Too many registration attempts. Please try again later.');
+        if (response.status === 503)
+          throw new Error('Email registration is temporarily unavailable. Try again later.');
         throw new Error('Unable to create your account. Please check your details or try again later.');
       }
 

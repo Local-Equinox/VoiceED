@@ -139,11 +139,12 @@ class AuthService:
         self.supabase = supabase_service
 
     def new_auth_client(self):
-        if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
-            raise ValueError("Supabase Auth not configured")
+        key = settings.SUPABASE_PUBLISHABLE_KEY or settings.SUPABASE_ANON_KEY
+        if not settings.SUPABASE_URL or not key or key.startswith("your-"):
+            raise HTTPException(503, "Email and password authentication is temporarily unavailable")
         return AsyncGoTrueClient(
             url=f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1",
-            headers={"apikey": settings.SUPABASE_ANON_KEY},
+            headers={"apikey": key},
             auto_refresh_token=False,
             persist_session=False,
         )

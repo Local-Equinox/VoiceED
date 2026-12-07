@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request, Header
 from fastapi.security import OAuth2PasswordBearer
-from gotrue.errors import AuthApiError
+from gotrue.errors import AuthApiError, AuthError, AuthWeakPasswordError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import (
@@ -155,11 +155,18 @@ async def login(
         supabase_user = await auth_service.sign_in(email, form_data.password)
     except AuthApiError as exc:
         if exc.status == 429:
-            raise HTTPException(429, "Too many login attempts", headers={"Retry-After": "60"}) from None
-        if exc.status >= 500:
+            raise HTTPException(
+                429, "Too many login attempts", headers={"Retry-After": "60"}
+            ) from None
+        if exc.code in {"invalid_credentials", "email_not_confirmed", "user_banned"}:
+            raise invalid_credentials from None
+        if exc.status >= 500 or exc.status in {401, 403} or exc.code == "email_provider_disabled":
             logger.warning("Authentication provider returned HTTP %s", exc.status)
-            raise HTTPException(status_code=502, detail="Authentication unavailable") from None
+            raise HTTPException(503, "Email and password authentication is temporarily unavailable") from None
         raise invalid_credentials from None
+    except AuthError as exc:
+        logger.warning("Authentication provider request failed (%s)", type(exc).__name__)
+        raise HTTPException(503, "Email and password authentication is temporarily unavailable") from None
     except ValueError:
         raise invalid_credentials from None
     if not supabase_user or (
@@ -292,13 +299,28 @@ async def register(
     if user_data.school_id:
         metadata["school_id"] = user_data.school_id
 
-    supabase_user = await auth_service.sign_up(
-        user_data.email, user_data.password, metadata
-    )
-    if not supabase_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Registration failed"
+    try:
+        supabase_user = await auth_service.sign_up(
+            user_data.email, user_data.password, metadata
         )
+    except AuthWeakPasswordError:
+        raise HTTPException(422, "Choose a stronger password and try again.") from None
+    except AuthApiError as exc:
+        if exc.status == 429:
+            raise HTTPException(429, "Too many registration attempts", headers={"Retry-After": "60"}) from None
+        if exc.code in {"user_already_exists", "email_exists"}:
+            raise HTTPException(409, "Email already registered") from None
+        if exc.code in {"email_address_invalid", "validation_failed"}:
+            raise HTTPException(422, "Check the information you entered and try again.") from None
+        logger.warning("Registration provider returned HTTP %s", exc.status)
+        raise HTTPException(503, "Email registration is temporarily unavailable") from None
+    except (AuthError, ValueError) as exc:
+        logger.warning("Registration provider request failed (%s)", type(exc).__name__)
+        raise HTTPException(503, "Email registration is temporarily unavailable") from None
+
+    # Supabase can return a masked user for a duplicate email when confirmation is enabled.
+    if supabase_user.identities == []:
+        raise HTTPException(409, "Email already registered")
 
     # Create local profile
     profile = await profile_service.ensure_profile_exists(db, supabase_user, metadata)
@@ -573,6 +595,8 @@ async def reset_password(data: ResetRequest, db: AsyncSession = Depends(get_db))
             .values(revoked_at=datetime.now(timezone.utc))
         )
         await db.commit()
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(400, "Invalid or expired recovery link")
     return {"message": "Password updated successfully"}
