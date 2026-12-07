@@ -3,7 +3,11 @@
 
 'use client';
 
+import { Pagination } from '@/components/shared/Pagination';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import styles from './reports.module.css';
+import Link from 'next/link';
+import { ProtectedRoute } from '@/lib/routeProtection';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer, SettingsModal, UserMenuModal } from '@/components/shared';
@@ -11,9 +15,9 @@ import { ReportCard } from '@/components/features/report';
 import { getMyReports } from '@/services';
 import { useAuth } from '@/hooks';
 
-export default function DashboardReportsPage() {
+function ReportsContent() {
   const pathname = usePathname();
-  const { isLoggedIn, currentUser, logout } = useAuth();
+  const { logout } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [reports, setReports] = useState([]);
@@ -27,6 +31,8 @@ export default function DashboardReportsPage() {
   });
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [statusCounts, setStatusCounts] = useState({});
+  const count = (...statuses) => statuses.reduce((sum, status) => sum + (statusCounts[status] || 0), 0);
 
   const handleUserMenuClick = () => {
     setUserMenuOpen(true);
@@ -48,6 +54,7 @@ export default function DashboardReportsPage() {
       const data = await getMyReports(filters);
       setReports(data.items);
       setTotal(data.total);
+      setStatusCounts(data.status_counts || {});
       setTotalPages(data.total_pages);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load reports');
@@ -66,14 +73,6 @@ export default function DashboardReportsPage() {
 
   const handlePageChange = (page) => {
     setFilters((prev) => ({ ...prev, page }));
-  };
-
-  const handleViewReport = (report) => {
-    window.location.href = '/track/' + report.tracking_code;
-  };
-
-  const handleNewReport = () => {
-    window.location.href = '/report';
   };
 
   const statusOptions = [
@@ -96,7 +95,7 @@ export default function DashboardReportsPage() {
           onUserMenuClick={handleUserMenuClick}
           onSettingsClick={handleSettingsClick}
         />
-        <main className="dashboard-main voiceed-page-background">
+        <main className={`${styles.page} voiceed-page-background`}>
           <div className="container">
             <div className="dashboard-loading">
               <p>Loading your reports...</p>
@@ -124,7 +123,7 @@ export default function DashboardReportsPage() {
         onSettingsClick={handleSettingsClick}
       />
 
-      <main className="dashboard-main voiceed-page-background">
+      <main className={`${styles.page} voiceed-page-background`}>
         <div className="container">
           {/* Dashboard Header */}
           <div className="dashboard-header">
@@ -135,45 +134,33 @@ export default function DashboardReportsPage() {
               </p>
             </div>
             <div className="dashboard-header-right">
-              <a href="/report" className="btn btn--primary">
+              <Link href="/report" className="btn btn--primary">
                 <i className="fas fa-plus"></i> Submit New Report
-              </a>
+              </Link>
             </div>
           </div>
 
           {/* Stats Summary */}
           <div className="dashboard-stats">
             <div className="stat-card">
-              <span className="stat-value">{total}</span>
+              <span className="stat-value">{Object.values(statusCounts).reduce((sum, value) => sum + value, 0)}</span>
               <span className="stat-label">Total Reports</span>
             </div>
             <div className="stat-card warning">
               <span className="stat-value">
-                {
-                  reports.filter(
-                    (r) => r.status === 'submitted' || r.status === 'under_review'
-                  ).length
-                }
+                {count('submitted', 'under_review')}
               </span>
               <span className="stat-label">Pending Review</span>
             </div>
             <div className="stat-card info">
               <span className="stat-value">
-                {
-                  reports.filter(
-                    (r) => r.status === 'in_progress' || r.status === 'assigned'
-                  ).length
-                }
+                {count('in_progress', 'assigned', 'awaiting_additional_info')}
               </span>
               <span className="stat-label">In Progress</span>
             </div>
             <div className="stat-card success">
               <span className="stat-value">
-                {
-                  reports.filter(
-                    (r) => r.status === 'resolved' || r.status === 'closed'
-                  ).length
-                }
+                {count('resolved', 'closed')}
               </span>
               <span className="stat-label">Resolved</span>
             </div>
@@ -214,14 +201,25 @@ export default function DashboardReportsPage() {
               </div>
             )}
 
-            {reports.length === 0 ? (
+            {!error && (reports.length === 0 ? (
               <div className="empty-state">
                 <i className="fas fa-file-alt"></i>
-                <h3>No Reports Yet</h3>
-                <p>You haven't submitted any reports yet.</p>
-                <a href="/report" className="btn btn--primary">
-                  <i className="fas fa-plus"></i> Submit Your First Report
-                </a>
+                {filters.status ? (
+                  <>
+                    <h3>No reports match this status</h3>
+                    <button className="btn btn--secondary" onClick={() => handleFilterChange('status', undefined)}>
+                      Clear filter
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <h3>No Reports Yet</h3>
+                    <p>You haven't submitted any reports yet.</p>
+                    <Link href="/report" className="btn btn--primary">
+                      <i className="fas fa-plus"></i> Submit Your First Report
+                    </Link>
+                  </>
+                )}
               </div>
             ) : (
               <>
@@ -231,35 +229,25 @@ export default function DashboardReportsPage() {
                       key={report.id}
                       report={report}
                       variant="user"
-                      onClick={() => handleViewReport(report)}
+                      href={`/track/${encodeURIComponent(report.tracking_code)}`}
                     />
                   ))}
                 </div>
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="pagination">
-                    <button
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => handlePageChange((filters.page || 1) - 1)}
-                      disabled={(filters.page || 1) === 1}
-                    >
-                      <i className="fas fa-chevron-left"></i> Previous
-                    </button>
-                    <span className="pagination-info">
-                      Page {filters.page || 1} of {totalPages} ({total} total)
-                    </span>
-                    <button
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => handlePageChange((filters.page || 1) + 1)}
-                      disabled={(filters.page || 1) === totalPages}
-                    >
-                      Next <i className="fas fa-chevron-right"></i>
-                    </button>
-                  </div>
+                  <Pagination
+                    label="My Reports pages"
+                    previousDisabled={filters.page === 1}
+                    nextDisabled={filters.page >= totalPages}
+                    onPrevious={() => handlePageChange(filters.page - 1)}
+                    onNext={() => handlePageChange(filters.page + 1)}
+                  >
+                    Page {filters.page} of {totalPages} &middot; {total} reports
+                  </Pagination>
                 )}
               </>
-            )}
+            ))}
           </div>
         </div>
       </main>
@@ -274,4 +262,8 @@ export default function DashboardReportsPage() {
       />
     </>
   );
+}
+
+export default function DashboardReportsPage() {
+  return <ProtectedRoute><ReportsContent /></ProtectedRoute>;
 }

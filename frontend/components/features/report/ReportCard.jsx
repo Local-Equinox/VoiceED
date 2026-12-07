@@ -3,6 +3,8 @@
 
 'use client';
 
+import Link from 'next/link';
+
 const STATUS_LABELS = {
   submitted: 'Submitted',
   under_review: 'Under Review',
@@ -46,6 +48,7 @@ const CATEGORY_ICONS = {
 export function ReportCard({
   report,
   onClick,
+  href,
   variant = 'dashboard',
   showActions = false,
 }) {
@@ -72,7 +75,7 @@ export function ReportCard({
 
   return (
     <article
-      className={`report-card report-card--${variant} ${onClick ? 'clickable' : ''}`}
+      className={`report-card report-card--${variant} ${onClick || href ? 'clickable' : ''}`}
       onClick={handleClick}
       role={onClick ? 'button' : 'article'}
       tabIndex={onClick ? 0 : undefined}
@@ -186,7 +189,13 @@ export function ReportCard({
         </div>
       )}
 
-      {!showActions && onClick && (
+      {href && (
+        <Link className="report-card-click-hint report-card-link" href={href} aria-label={`View report: ${report.title}`}>
+          View details <i className="fas fa-chevron-right" aria-hidden="true"></i>
+        </Link>
+      )}
+
+      {!href && !showActions && onClick && (
         <div className="report-card-click-hint">
           Click to view details <i className="fas fa-chevron-right"></i>
         </div>
