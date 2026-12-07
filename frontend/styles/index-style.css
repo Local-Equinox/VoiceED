@@ -8295,7 +8295,11 @@ body.orange-theme .notification-progress {
   background: rgba(255, 68, 68, 0.1);
 }
 
-.match-indicator i {
+.input-group .match-indicator i {
+  position: static;
+  transform: none;
+  color: inherit;
+  filter: none;
   font-size: 0.7rem;
 }
 

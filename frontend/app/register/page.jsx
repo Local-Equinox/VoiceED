@@ -412,11 +412,14 @@ export default function RegisterPage() {
                   onChange={(e) => handleConfirmPasswordChange(e.target.value)}
                   disabled={loading}
                   autoComplete="new-password"
+                  aria-describedby="confirm-password-match"
                   className={formData.confirmPassword.length > 0 ? (passwordsMatch() ? "valid" : "invalid") : ""}
                 />
+              </div>
+              <div id="confirm-password-match" role="status">
                 {formData.confirmPassword.length > 0 && (
                   <span className={`match-indicator ${passwordsMatch() ? "match" : "mismatch"}`}>
-                    {passwordsMatch() ? <i className="fas fa-check-circle" /> : <i className="fas fa-times-circle" />}
+                    <i className={`fas ${passwordsMatch() ? "fa-check-circle" : "fa-times-circle"}`} aria-hidden="true" />
                     <span>{passwordsMatch() ? "Passwords match" : "Passwords do not match"}</span>
                   </span>
                 )}
