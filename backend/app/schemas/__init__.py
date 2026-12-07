@@ -27,12 +27,17 @@ class ReportStatus(str, Enum):
     ASSIGNED = "assigned"
     IN_PROGRESS = "in_progress"
     AWAITING_ADDITIONAL_INFO = "awaiting_additional_info"
+    REFERRED = "referred"
+    REFERRAL_ACKNOWLEDGED = "referral_acknowledged"
+    REFERRAL_COMPLETED = "referral_completed"
     RESOLVED = "resolved"
     CLOSED = "closed"
 
 
 class ReportCategory(str, Enum):
     ACADEMIC = "academic"
+    FACILITIES = "facilities"
+    STUDENT_SERVICES = "student_services"
     HARASSMENT = "harassment"
     SAFETY = "safety"
     DISCRIMINATION = "discrimination"
@@ -364,6 +369,9 @@ class AdminStatsResponse(BaseModel):
     assigned_reports: int = 0
     closed_reports: int = 0
     awaiting_additional_info_reports: int = 0
+    referred_reports: int = 0
+    referral_acknowledged_reports: int = 0
+    referral_completed_reports: int = 0
     total_reports: int
     pending_reports: int
     in_progress_reports: int

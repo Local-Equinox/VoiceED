@@ -30,7 +30,7 @@ def require_super(actor):
 async def assign(db, identity, assignee_id, actor, remarks=None):
     require_super(actor)
     report = await locked_report(db, identity)
-    if report.status in (ReportStatus.RESOLVED, ReportStatus.CLOSED):
+    if report.status in (ReportStatus.RESOLVED, ReportStatus.REFERRAL_COMPLETED, ReportStatus.CLOSED):
         raise HTTPException(409, "Resolved and closed reports cannot be reassigned")
     try:
         identity = uuid.UUID(str(assignee_id))
@@ -77,7 +77,7 @@ async def reject(db, identity, reason, responsibility_confirmed, actor):
     if responsibility_confirmed is not True:
         raise HTTPException(422, "Confirm responsibility before rejecting this report")
     report = await locked_report(db, identity)
-    if report.status in (ReportStatus.CLOSED, ReportStatus.RESOLVED):
+    if report.status in (ReportStatus.CLOSED, ReportStatus.RESOLVED, ReportStatus.REFERRAL_COMPLETED):
         raise HTTPException(409, "This report is already resolved or closed")
     report.status = ReportStatus.CLOSED
     report.closed_at = report.updated_at = datetime.now(timezone.utc)

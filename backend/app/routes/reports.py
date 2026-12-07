@@ -157,7 +157,7 @@ async def submit_report_guest(
         location=location,
     )
     return await submit_receipt(
-        db, data, files, idempotency_key, email=reporter["email"], reporter=reporter
+        db, data, files, idempotency_key, email=reporter.get("email"), reporter=reporter
     )
 
 
