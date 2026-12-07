@@ -136,10 +136,6 @@ export default function AdminReportsPage() {
     setFilters((prev) => ({ ...prev, page }));
   };
 
-  const handleViewReport = (report) => {
-    window.location.href = '/admin/reports/' + report.id;
-  };
-
   const statusOptions = [
     { value: '', label: 'All Statuses' },
     { value: 'submitted', label: 'Submitted' },
@@ -446,7 +442,7 @@ export default function AdminReportsPage() {
                       key={report.id}
                       report={report}
                       variant="admin"
-                      onClick={() => handleViewReport(report)}
+                      href={`/admin/reports/${encodeURIComponent(report.id)}`}
                     />
                   ))}
                 </div>

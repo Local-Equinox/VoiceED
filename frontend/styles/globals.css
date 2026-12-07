@@ -8,6 +8,14 @@
 body {
   margin: 0;
   padding: 0;
+  --record-card-surface: color-mix(in srgb, var(--primary-dark) 82%, transparent);
+  --record-card-accent: var(--accent-cyan);
+  --record-card-radius: 1rem;
+}
+
+body.light-theme {
+  --record-card-surface: var(--primary-dark);
+  --record-card-accent: #006780;
 }
 
 html {
