@@ -6,53 +6,6 @@
 .canonical :global(.profile-main) {
   padding: 3rem 0;
   min-height: calc(100vh - 200px);
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-/* Body theme backgrounds - same as other pages */
-:global(body.blue-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-:global(body.purple-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg1.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-:global(body.red-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg2.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-:global(body.green-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg3.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-:global(body.orange-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg4.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-:global(body.pink-theme) .canonical :global(.profile-main) {
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/bg5.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .canonical :global(.profile-header) {

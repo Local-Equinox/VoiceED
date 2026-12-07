@@ -154,11 +154,24 @@ body {
   font-family: 'Poppins', sans-serif;
   line-height: 1.6;
   color: var(--text-primary);
-  background: var(--voiceed-background-overlay), var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
+  background-color: var(--primary-dark);
+  isolation: isolate;
   overflow-x: hidden;
+}
+
+/* Keep the themed artwork anchored to the viewport across route changes. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--voiceed-background-overlay), var(--voiceed-background-image);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .container {
@@ -409,10 +422,6 @@ body {
 
 body.purple-theme {
   --voiceed-background-image: url('/bg-purple.jpg');
-  background-image: var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .red-theme {
@@ -430,10 +439,6 @@ body.purple-theme {
 
 body.red-theme {
   --voiceed-background-image: url('/bg-red.jpg');
-  background-image: var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .green-theme {
@@ -451,10 +456,6 @@ body.red-theme {
 
 body.green-theme {
   --voiceed-background-image: url('/bg-green.jpg');
-  background-image: var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .orange-theme {
@@ -472,10 +473,6 @@ body.green-theme {
 
 body.orange-theme {
   --voiceed-background-image: url('/bg-orange.jpg');
-  background-image: var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .pink-theme {
@@ -493,10 +490,6 @@ body.orange-theme {
 
 body.pink-theme {
   --voiceed-background-image: url('/bg-pink.jpg');
-  background-image: var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .white-theme {
@@ -3823,15 +3816,6 @@ body.orange-theme .notification-header {
 .wellness-main {
   padding: 120px 0 80px;
   min-height: calc(100vh - 200px);
-}
-
-.wellness-main,
-.tracking-main,
-.voiceed-page-background {
-  background-image: var(--voiceed-background-overlay), var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .wellness-hero {
@@ -7227,10 +7211,7 @@ body.orange-theme .notification-progress {
 .login-page {
   min-height: 100vh;
   width: 100%;
-  background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('/bg.png');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
+  background-color: rgba(0, 0, 0, 0.5);
   overflow-x: hidden;
   position: relative;
 }

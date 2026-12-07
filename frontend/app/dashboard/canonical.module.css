@@ -8,10 +8,6 @@
 .canonical :global(.dashboard-main) {
   padding: calc(var(--voiceed-navbar-height, 8rem) + var(--space-page-gap, 2rem)) 0 3rem;
   min-height: calc(100vh - 200px);
-  background-image: var(--voiceed-background-overlay), var(--voiceed-background-image);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
 .canonical :global(.dashboard-welcome) {

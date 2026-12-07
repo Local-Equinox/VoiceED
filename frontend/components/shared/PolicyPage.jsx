@@ -6,7 +6,7 @@ export default function PolicyPage({ path, title, children }) {
   return (
     <>
       <Navbar currentPage={path} />
-      <main className="services-main voiceed-page-background">
+      <main className="services-main">
         <div className="container">
           <article className={styles.document}>
             <h1>{title}</h1>

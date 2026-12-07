@@ -6,7 +6,6 @@
   color: var(--text-primary);
   min-height: calc(100vh - 160px);
   padding: calc(var(--voiceed-navbar-height, 8rem) + var(--space-page-gap, 2rem)) 0 3rem;
-  background: var(--voiceed-background-overlay), var(--voiceed-background-image) center / cover;
 }
 .page:global(.dashboard-main) {
   padding: calc(var(--voiceed-navbar-height, 8rem) + var(--space-page-gap, 2rem)) 0 3rem;
