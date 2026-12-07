@@ -3,7 +3,8 @@
 
 'use client';
 
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import Link from 'next/link';
+import { REPORT_STATUSES, REPORT_STATUS_COLORS } from '@/lib/reportPresentation';
 import { usePathname, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer } from '@/components/shared';
@@ -16,17 +17,19 @@ import styles from './tracking.module.css';
 export default function TrackingPage() {
   const pathname = usePathname();
   const params = useParams();
-  const { settingsOpen, setSettingsOpen } = useModals();
+  const { setSettingsOpen } = useModals();
   const [report, setReport] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  useBlockingLoading(isLoading);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let latestRequest = 0;
     const fetchReport = async () => {
+      const sequence = ++latestRequest;
       try {
         setIsLoading(true);
         setError(null);
+        setReport(null);
         const fragment = new URLSearchParams(window.location.hash.slice(1));
         let access = fragment.get('access');
         try {
@@ -43,14 +46,20 @@ export default function TrackingPage() {
           // Private browsing can block storage; the fragment still authorizes this request.
         }
         const data = await trackReport(params.code, access);
-        setReport(data);
+        if (sequence === latestRequest) setReport(data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load report');
+        if (sequence === latestRequest)
+          setError(err instanceof Error ? err.message : 'Failed to load report');
       } finally {
-        setIsLoading(false);
+        if (sequence === latestRequest) setIsLoading(false);
       }
     };
     fetchReport();
+    window.addEventListener('hashchange', fetchReport);
+    return () => {
+      latestRequest++;
+      window.removeEventListener('hashchange', fetchReport);
+    };
   }, [params.code]);
 
   const handleSettingsClick = () => {
@@ -67,7 +76,7 @@ export default function TrackingPage() {
         />
         <main className={`tracking-main ${styles.page}`}>
           <div className="container">
-            <div className="tracking-loading">
+            <div className="tracking-loading" role="status">
               <p>Loading report...</p>
             </div>
           </div>
@@ -87,15 +96,13 @@ export default function TrackingPage() {
         />
         <main className={`tracking-main ${styles.page}`}>
           <div className="container">
-            <div className="tracking-error">
+            <div className="tracking-error" role="alert">
               <i className="fas fa-exclamation-triangle"></i>
-              <h2>Report Not Found</h2>
+              <h2>Unable to Load Report</h2>
               <p>
                 {error || 'The tracking code you entered does not match any report.'}
               </p>
-              <a href="/report" className="btn btn--primary">
-                <i className="fas fa-plus"></i> Submit a New Report
-              </a>
+              <Link href="/track" className="btn btn--primary">Try Another Code</Link>
             </div>
           </div>
         </main>
@@ -103,23 +110,6 @@ export default function TrackingPage() {
       </>
     );
   }
-
-  const formatStatus = (status) => {
-    return status.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase());
-  };
-
-  const getStatusColor = (status) => {
-    const colors = {
-      submitted: '#3498db',
-      under_review: '#f39c12',
-      assigned: '#9b59b6',
-      in_progress: '#2980b9',
-      awaiting_additional_info: '#e67e22',
-      resolved: '#27ae60',
-      closed: '#7f8c8d',
-    };
-    return colors[status] || '#7f8c8d';
-  };
 
   return (
     <>
@@ -152,9 +142,9 @@ export default function TrackingPage() {
             <div className="tracking-status">
               <span
                 className="status-badge"
-                style={{ backgroundColor: getStatusColor(report.status) }}
+                style={{ backgroundColor: REPORT_STATUS_COLORS[report.status] || '#7f8c8d' }}
               >
-                {formatStatus(report.status)}
+                {REPORT_STATUSES[report.status] || report.status}
               </span>
             </div>
           </div>
@@ -166,17 +156,13 @@ export default function TrackingPage() {
               and authorized staff can also view their reports while signed in.
             </p>
           )}
-          {/* Report Summary Card */}
-          <ReportCard report={report} variant="tracking" />
-
-          {/* Timeline */}
-          <div className="tracking-timeline-section">
-            <h3>Progress Timeline</h3>
-            <ReportTimeline
-              timeline={report.timeline || []}
-              currentStatus={report.status}
-            />
-          </div>
+          {!report.access_required && <>
+            <ReportCard report={report} variant="tracking" />
+            <div className="tracking-timeline-section">
+              <h3>Status History</h3>
+              <ReportTimeline timeline={report.timeline || []} currentStatus={report.status} />
+            </div>
+          </>}
 
           {/* Help */}
           <div className="tracking-help-section">

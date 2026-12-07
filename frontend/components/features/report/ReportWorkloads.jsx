@@ -5,16 +5,9 @@ import { adminService } from '@/services/admin';
 import { superService } from '@/services/super';
 import styles from '@/app/admin/admin.module.css';
 
-const statuses = {
-  total: 'Total Assigned Reports',
-  submitted: 'Submitted',
-  assigned: 'Assigned',
-  under_review: 'Under Review',
-  in_progress: 'In Progress',
-  awaiting_additional_info: 'Awaiting Additional Info',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
+import { REPORT_STATUSES } from '@/lib/reportPresentation';
+
+const statuses = { total: 'Total Assigned Reports', ...REPORT_STATUSES };
 export default function ReportWorkloads({
   currentUser,
   revision = 0,
@@ -75,14 +68,9 @@ export default function ReportWorkloads({
               <thead>
                 <tr>
                   <th>Administrator</th>
-                  <th>Total</th>
-                  <th>Submitted</th>
-                  <th>Assigned</th>
-                  <th>Under Review</th>
-                  <th>In Progress</th>
-                  <th>Awaiting Info</th>
-                  <th>Resolved</th>
-                  <th>Closed</th>
+                  {Object.entries(statuses).map(([status, label]) => (
+                    <th scope="col" key={status}>{status === "total" ? "Total" : label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>

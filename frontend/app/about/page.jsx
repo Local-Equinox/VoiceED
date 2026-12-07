@@ -53,7 +53,7 @@ export default function AboutPage() {
                 </p>
                 <div className="about-key-points">
                   <div className="about-key-point">
-                    ReportED - Safe Reporting System
+                    ReportED - Campus Concern Reporting
                   </div>
                   <div className="about-key-point">
                     WellnessED - Mental Health & Motivation

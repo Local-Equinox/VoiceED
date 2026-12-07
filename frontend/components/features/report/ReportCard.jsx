@@ -6,38 +6,15 @@
 import Link from 'next/link';
 import styles from './ReportCard.module.css';
 
-const STATUS_LABELS = {
-  submitted: 'Submitted',
-  under_review: 'Under Review',
-  assigned: 'Assigned',
-  in_progress: 'In Progress',
-  awaiting_additional_info: 'Awaiting Additional Info',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
+import { REPORT_CATEGORIES } from '@/lib/reportSubmission';
+import { REPORT_STATUSES, REPORT_STATUS_COLORS } from '@/lib/reportPresentation';
 
-export const STATUS_COLORS = {
-  submitted: '#3498db',
-  under_review: '#f39c12',
-  assigned: '#9b59b6',
-  in_progress: '#2980b9',
-  awaiting_additional_info: '#e67e22',
-  resolved: '#27ae60',
-  closed: '#7f8c8d',
-};
-
-export const CATEGORY_LABELS = {
-  academic: 'Academic Concern',
-  harassment: 'Harassment or Bullying',
-  safety: 'Facility/Safety Hazard',
-  discrimination: 'Discrimination',
-  mental_health: 'Mental Health Concern',
-  violence: 'Violence or Threat',
-  other: 'Other',
-};
+export const CATEGORY_LABELS = Object.fromEntries(REPORT_CATEGORIES);
 
 const CATEGORY_ICONS = {
   academic: 'fas fa-book',
+  facilities: 'fas fa-tools',
+  student_services: 'fas fa-hands-helping',
   harassment: 'fas fa-user-slash',
   safety: 'fas fa-exclamation-triangle',
   discrimination: 'fas fa-balance-scale',
@@ -53,10 +30,10 @@ export function ReportCard({
   variant = 'dashboard',
   showActions = false,
 }) {
-  const statusColor = STATUS_COLORS[report.status] || '#7f8c8d';
+  const statusColor = REPORT_STATUS_COLORS[report.status] || '#7f8c8d';
   const categoryLabel = CATEGORY_LABELS[report.category] || report.category;
   const categoryIcon = CATEGORY_ICONS[report.category] || 'fas fa-tag';
-  const statusLabel = STATUS_LABELS[report.status] || report.status;
+  const statusLabel = REPORT_STATUSES[report.status] || report.status;
 
   const handleClick = () => {
     if (onClick) {

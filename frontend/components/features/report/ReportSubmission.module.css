@@ -139,6 +139,21 @@
 .description {
   white-space: pre-wrap;
 }
+.privacy {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1rem;
+  border: 1px solid var(--border-glow);
+  border-radius: var(--control-radius);
+  margin-top: 1rem;
+}
+.privacy h5 {
+  margin: 0;
+}
+.privacy a {
+  color: var(--accent-cyan);
+  text-decoration: underline;
+}
 .success {
   text-align: center;
   display: grid;

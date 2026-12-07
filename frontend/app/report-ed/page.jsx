@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer } from '@/components/shared';
@@ -41,10 +42,9 @@ export function ReportEDContent() {
         <div className="container">
           <div className="wellness-hero">
             <h2>ReportED</h2>
-            <p>
-              A secure channel for reporting campus safety issues, incidents, and
-              student concerns without fear of retaliation.
-            </p>
+            <p>Submit a campus concern for screening and possible referral.</p>
+            <p className={styles.emergencyNotice}><strong>In immediate danger?</strong> Contact emergency services directly. Use ReportED for concerns that can wait for staff review.</p>
+            <Link className="btn btn--secondary" href="/track">Look Up a Report</Link>
           </div>
           <ReportSubmission key={isLoading ? 'loading' : currentUser?.id || 'guest'} />
           {/* Immediate Help Section */}
@@ -93,17 +93,20 @@ export function ReportEDContent() {
           </div>
 
           {/* Process Section */}
-          <div className="wellness-grid">
+          <section aria-labelledby="report-process">
+            <h2 id="report-process">What Happens After I Submit?</h2>
+            <p>ReportED records concerns and helps staff coordinate referrals. Submitting a report does not open a formal university investigation or guarantee an outcome.</p>
+            <div className="wellness-grid">
             <div className="wellness-card">
               <div className="card-header">
                 <div className="card-icon">
                   <i className="fas fa-inbox"></i>
                 </div>
-                <h3>1. Received</h3>
+                <h3>1. Submission Received</h3>
               </div>
               <div className="card-body">
                 <p className="card-description">
-                  Your report is securely routed to the VoiceED review team.
+                  VoiceED records your report and gives you a unique tracking code.
                 </p>
               </div>
             </div>
@@ -112,12 +115,11 @@ export function ReportEDContent() {
                 <div className="card-icon">
                   <i className="fas fa-search"></i>
                 </div>
-                <h3>2. Reviewed</h3>
+                <h3>2. Initial Screening</h3>
               </div>
               <div className="card-body">
                 <p className="card-description">
-                  We assess the situation and coordinate with the appropriate campus
-                  authorities or counselors.
+                  Designated staff review the type of concern and identify a receiving office if a referral is appropriate.
                 </p>
               </div>
             </div>
@@ -126,16 +128,17 @@ export function ReportEDContent() {
                 <div className="card-icon">
                   <i className="fas fa-check-circle"></i>
                 </div>
-                <h3>3. Action</h3>
+                <h3>3. Referral</h3>
               </div>
               <div className="card-body">
                 <p className="card-description">
-                  Appropriate interventions are made to ensure a safe learning
-                  environment.
+                  If staff forward your concern, they record the referral and subsequent updates in your report history.
                 </p>
               </div>
             </div>
           </div>
+
+          </section>
 
           {/* Help Resources Map Section */}
           <div className="help-map-section">
