@@ -1,7 +1,7 @@
 'use client';
 import ReviewFields from '@/components/features/admin/ReviewFields';
 import { Pagination } from '@/components/shared/Pagination';
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import { LoadingLogo, useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Navbar, Footer } from '@/components/shared';
@@ -101,7 +101,7 @@ export default function AccountAdministration({accountId=null}={}){
   }
   return <><NotificationToasts notifications={notifications} onDismiss={dismiss}/><Navbar currentPage={pathname} onSettingsClick={()=>setSettingsOpen(true)}/><main className={`dashboard-main ${styles.page}`}><div className="container">
     <div className={styles.header}><div><h1>{accountId?(selected?.full_name||selected?.username||'Account Profile'):'User Management'}</h1><p>{accountId?'Manage account profile, access and student verification':'Manage accounts, administrative access and student verification'}</p></div>{accountId && <div className={styles.headerActions}><a className="btn btn--secondary" href="/super-admin">Back to user management</a><button type="button" className="btn btn--secondary" disabled={saving||loading} onClick={()=>open(accountId)}>Refresh</button></div>}</div>
-    {isLoading?<p role="status">Checking access…</p>:!allowed?<div className="access-denied"><h2>Access Denied</h2><p>Superadministrator access is required.</p></div>:<>
+    {isLoading?<LoadingLogo label="Checking access" />:!allowed?<div className="access-denied"><h2>Access Denied</h2><p>Superadministrator access is required.</p></div>:<>
       {!accountId && <>
       <section aria-label="Account administration"><h2>User and Administrator Management</h2><div className={styles.stats}>{Object.entries(labels).map(([key,label])=><div className="stat-card" key={key}><span className="stat-value">{counts?counts[key]:'—'}</span><span className="stat-label">{label}</span></div>)}</div>
         {error&&<p role="alert">{error}</p>}
@@ -156,7 +156,7 @@ export default function AccountAdministration({accountId=null}={}){
             }}>Clear filters</button>
           </div>
         </div>
-        {loading?<p role="status">Loading accounts…</p>:users?.items.length===0?<p>No matching accounts.</p>:<div className={styles.collection}>{users?.items.map(user=><article className={styles.record} key={user.id}><h3>{user.full_name||user.username} {user.is_verified&&<span aria-label="Verified student">✓</span>}</h3><p>{user.username} &#183; {roleLabels[user.role]} &#183; <span className={user.is_active?styles.positiveBadge:styles.warningBadge}>{user.is_active?'Active':'Suspended'}</span> &#183; <span className={styles.badge}>{user.is_verified?'Verified student':'Unverified student'}</span></p><a className="btn btn--secondary btn--sm" href={`/profile/${user.id}`}>Review Account</a></article>)}</div>}
+        {loading?<LoadingLogo label="Loading accounts" />:users?.items.length===0?<p>No matching accounts.</p>:<div className={styles.collection}>{users?.items.map(user=><article className={styles.record} key={user.id}><h3>{user.full_name||user.username} {user.is_verified&&<span aria-label="Verified student">✓</span>}</h3><p>{user.username} &#183; {roleLabels[user.role]} &#183; <span className={user.is_active?styles.positiveBadge:styles.warningBadge}>{user.is_active?'Active':'Suspended'}</span> &#183; <span className={styles.badge}>{user.is_verified?'Verified student':'Unverified student'}</span></p><a className="btn btn--secondary btn--sm" href={`/profile/${user.id}`}>Review Account</a></article>)}</div>}
         <Pagination
           label="Account pages"
           previousDisabled={loading || filters.page === 1}
@@ -168,7 +168,6 @@ export default function AccountAdministration({accountId=null}={}){
         </Pagination>
       </section>
       </>}
-      {accountId && !selected && !error && <p role="status">Loading account profile...</p>}
       {accountId && error && <p role="alert">{error}</p>}
       {selected && (
         <section className="wellness-card" aria-labelledby="account-review-title">

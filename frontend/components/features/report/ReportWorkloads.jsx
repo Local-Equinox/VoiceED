@@ -1,4 +1,5 @@
 'use client';
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { Pagination } from '@/components/shared/Pagination';
 import { useEffect, useState } from 'react';
 import { adminService } from '@/services/admin';
@@ -60,7 +61,7 @@ export default function ReportWorkloads({
           </button>
         </p>
       ) : !visible ? (
-        <p role="status">Loading assigned reports…</p>
+        <LoadingLogo label="Loading assigned reports" />
       ) : oversight ? (
         <>
           <div className={styles.workloadTable}>

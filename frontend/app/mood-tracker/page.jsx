@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { ActivityShell } from '@/components/features/wellness/ActivityShell';
 import { useWellnessStorage } from '@/hooks/useWellnessActivity';
 import { MOODS } from '@/lib/wellness';
@@ -62,7 +63,7 @@ export function Activity() {
             <div className="card-body">
               <div className="mood-log" id="moodLog">
                 {!ready ? (
-                  <p role="status">Loading mood history...</p>
+                  <LoadingLogo label="Loading mood history" />
                 ) : moods.length === 0 ? (
                   <p className="log-empty">Track your mood to see history</p>
                 ) : (

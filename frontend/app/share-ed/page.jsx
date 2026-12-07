@@ -2,7 +2,7 @@
 
 import { Pagination } from '@/components/shared/Pagination';
 import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import { LoadingLogo, useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Navbar, Footer } from '@/components/shared';
@@ -271,7 +271,7 @@ export default function ShareEd() {
               <div className="card-header"><div className="card-icon"><i className="fas fa-book" /></div><h3>Study materials</h3></div>
               <div className="card-body">
                 <div className="resources-carousel" aria-busy={loading || isLoading}>
-                  {(isLoading || (isLoggedIn && loading)) && <p className="share-library-status" role="status">Loading study materials…</p>}
+                  {(isLoading || (isLoggedIn && loading)) && <LoadingLogo label="Loading study materials" />}
                   <ShareError message={listError} onRetry={() => setRevision(value => value + 1)} />
                   {!isLoading && !isLoggedIn && <p className="share-library-status">Sign in to browse and share study materials. <a href="/login">Log in</a></p>}
                   {!loading && isLoggedIn && !listError && materials.length === 0 && <p className="share-library-status" role="status">{debouncedSearch || subject || type || format ? 'No materials match your filters.' : 'No study materials have been shared yet.'}</p>}

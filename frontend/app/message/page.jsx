@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer, SettingsModal } from '@/components/shared';
@@ -152,7 +153,7 @@ function MessageContent() {
                 </div>
 
                 {error && <p role="alert">{error}</p>}
-                {loading && <p role="status">Loading messages...</p>}
+                {loading && <LoadingLogo label="Loading messages" />}
                 <div id="messagesList" className="messages-list">
                   {messages.length === 0 ? (
                     <div className="no-messages">

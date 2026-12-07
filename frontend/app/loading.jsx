@@ -1,3 +1,1 @@
-export default function Loading() {
-  return <p className="container" role="status">Loading page...</p>;
-}
+export { LoadingFallback as default } from '@/components/shared/GlobalLoading';
