@@ -3,6 +3,7 @@
 
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { Pagination } from '@/components/shared/Pagination';
 import { usePathname } from 'next/navigation';
 import { REPORT_CATEGORIES } from '@/lib/reportSubmission';
@@ -185,9 +186,7 @@ export default function AdminReportsPage() {
         <main className={`dashboard-main ${styles.page}`}>
           <div className="container">
             <div className="dashboard-loading">
-              <p role="status">
-                {authLoading ? 'Checking administrator access…' : 'Loading reports…'}
-              </p>
+              <LoadingLogo label={authLoading ? 'Checking administrator access' : 'Loading reports'} />
             </div>
           </div>
         </main>
@@ -388,7 +387,7 @@ export default function AdminReportsPage() {
 
           {/* Reports List */}
           <div className="dashboard-reports admin-reports-list">
-            {isLoading && <p role="status">Loading reports…</p>}
+            {isLoading && <LoadingLogo label="Loading reports" />}
             {error && (
               <div className="error-banner" role="alert">
                 <i className="fas fa-exclamation-triangle"></i>

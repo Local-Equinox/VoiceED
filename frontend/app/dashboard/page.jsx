@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { useState, useEffect } from 'react';
 import { accountRequest } from '@/services/account';
 import { localDate } from '@/lib/wellness';
@@ -82,7 +83,7 @@ function DashboardContent() {
                         <div className="welcome-content">
                             <h1>Welcome back, <span id="dashboardUsername">{currentUser?.username || "Student"}</span>!</h1>
                             <p>Thanks for signing in—VoiceED is ready to be your hub for safety, wellness, and collaboration, where every student's voice matters.</p>
-                            <div className="quote-box"><p>{summary ? `${summary.reports_submitted} reports | ${summary.materials} materials shared | ${summary.inspire_posts} InspireED posts` : error ? 'Your summary is unavailable.' : 'Loading your summary...'}</p></div>
+                            <div className="quote-box"><p>{summary ? `${summary.reports_submitted} reports | ${summary.materials} materials shared | ${summary.inspire_posts} InspireED posts` : error ? 'Your summary is unavailable.' : <LoadingLogo label="Loading dashboard" />}</p></div>
                         </div>
                     </div>
 
@@ -104,7 +105,7 @@ function DashboardContent() {
                                 <a href="/dashboard/reports" className="view-all">View All</a>
                             </div>
                             <div className="activity-feed">
-                                {!summary ? <p>{error ? 'Activity is unavailable.' : 'Loading activity...'}</p> : summary.activity.length === 0 ? <p>No activity yet.</p> : summary.activity.map(item => <div className="activity-item" key={item.id}><div className="activity-icon"><i className="fas fa-history" /></div><div className="activity-content"><p className="activity-text">{item.action}</p><time className="activity-time">{new Date(item.created_at).toLocaleString()}</time></div></div>)}
+                                {!summary ? (error && <p>Activity is unavailable.</p>) : summary.activity.length === 0 ? <p>No activity yet.</p> : summary.activity.map(item => <div className="activity-item" key={item.id}><div className="activity-icon"><i className="fas fa-history" /></div><div className="activity-content"><p className="activity-text">{item.action}</p><time className="activity-time">{new Date(item.created_at).toLocaleString()}</time></div></div>)}
                             </div>
                         </div>
 

@@ -32,13 +32,19 @@ export function ReportSubmission() {
   const identityEdited=useRef(false);
   const anonymousRef=useRef(false);
   const heading=useRef(null);
+  const lastStep=useRef(step);
   useEffect(()=>{
     let active=true;
     if(!currentUser?.id)return;
     accountRequest('/auth/me').then(profile=>{if(active&&!anonymousRef.current&&!identityEdited.current)setReporter(reporterFromProfile(profile));}).catch(()=>{if(active)setError('Unable to refresh your profile. Check the displayed information before continuing.');});
     return()=>{active=false;};
   },[currentUser?.id]);
-  useEffect(()=>{heading.current?.focus();},[step]);
+  useEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'nearest' });
+  }, [step]);
   const identityError=()=>details.category
     ? reporterError(reporter,anonymous,contactEmail)
     : 'Select a report category.';

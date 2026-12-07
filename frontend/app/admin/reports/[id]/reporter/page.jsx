@@ -21,6 +21,7 @@ export default function ReporterProfilePage() {
     !isLoading && isLoggedIn && ['admin', 'super_admin'].includes(currentUser?.role);
   const owner = `${currentUser?.id}:${currentUser?.role}:${id}`;
   const visible = result?.owner === owner ? result : null;
+  const loadingProfile = isLoading || (allowed && !visible);
   useBlockingLoading(allowed && !visible);
   useEffect(() => {
     if (!allowed) return;
@@ -46,7 +47,7 @@ export default function ReporterProfilePage() {
         onSettingsClick={() => setSettingsOpen(true)}
         onUserMenuClick={() => setUserMenuOpen(true)}
       />
-      <main className={`dashboard-main ${styles.page}`}>
+      <main className={`dashboard-main ${styles.page}`} aria-busy={loadingProfile}>
         <div className="container">
           <div className="detail-header">
             <a className="btn btn--secondary" href={`/admin/reports/${id}`}>
@@ -59,9 +60,7 @@ export default function ReporterProfilePage() {
               <p>Current account information for this report’s linked reporter.</p>
             </div>
           </div>
-          {isLoading ? (
-            <p role="status">Checking administrator access…</p>
-          ) : !allowed ? (
+          {loadingProfile ? null : !allowed ? (
             <div className="access-denied">
               <h2>Access Denied</h2>
               <p>Administrator access is required.</p>
@@ -77,7 +76,7 @@ export default function ReporterProfilePage() {
               </button>
             </p>
           ) : !profile ? (
-            <p role="status">Loading reporter profile…</p>
+            <p role="alert">Reporter profile is unavailable.</p>
           ) : (
             <section className="wellness-card">
               <div className="card-body">

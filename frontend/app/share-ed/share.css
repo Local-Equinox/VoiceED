@@ -79,6 +79,7 @@ body main.share-page .wellness-card > .card-body {
   gap: 0.75rem;
 }
 .share-page .search-bar-container {
+  flex-direction: row;
   margin: 0;
   gap: 0.5rem;
 }
@@ -172,6 +173,19 @@ body main.share-page .wellness-card > .card-body {
   }
   .share-page .wellness-card {
     padding: 1rem;
+  }
+}
+@media (pointer: coarse) {
+  .share-page :is(.filter-select, .search-input, .search-btn) {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .share-page .search-btn {
+    flex-basis: 44px;
+    width: 44px;
+  }
+  .share-page .resource-actions button {
+    min-height: 44px;
   }
 }
 @media (max-width: 380px) {

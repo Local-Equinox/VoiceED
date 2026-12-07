@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { useState } from 'react';
 import { ActivityShell } from '@/components/features/wellness/ActivityShell';
 import { useWellnessStorage } from '@/hooks/useWellnessActivity';
@@ -117,7 +118,7 @@ export function Activity() {
             <div className="card-body">
               <div className="journal-entries" id="journalEntries">
                 {!ready ? (
-                  <p role="status">Loading journal entries...</p>
+                  <LoadingLogo label="Loading journal entries" />
                 ) : entries.length === 0 ? (
                   <p className="log-empty">No journal entries yet. Start writing!</p>
                 ) : (

@@ -283,7 +283,7 @@ export default function CompleteProfilePage() {
             </button>
           </form>
 
-          <p className="register-text">Need to sign out? <button onClick={logout} style={{ background: "none", border: "none", color: "var(--accent-cyan)", cursor: "pointer" }}>Log out</button></p>
+          <p className="register-text">Need to sign out? <button type="button" className="btn btn--ghost" onClick={logout}>Log out</button></p>
         </div>
       </div>
       <Footer />

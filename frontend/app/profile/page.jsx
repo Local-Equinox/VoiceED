@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer, SettingsModal, UserMenuModal } from '@/components/shared';
@@ -62,8 +63,7 @@ function ProfileContent() {
         <div className={styles.canonical} style={{ '--profile-header-height': `${headerHeight}px` }}><main className="profile-main">
           <div className="container">
             <div className="profile-loading">
-              <div className="spinner"></div>
-              <p>Loading profile...</p>
+              <LoadingLogo label="Loading profile" />
             </div>
           </div>
         </main></div>

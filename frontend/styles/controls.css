@@ -5,6 +5,7 @@
   --action-success: #187044;
   --control-height: 2.5rem;
   --control-radius: 8px;
+  --text-entry-size: 0.9rem;
   --action-primary-text: #071b20;
 }
 .purple-theme {
@@ -157,7 +158,7 @@
   background: var(--primary-dark);
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-entry-size);
 }
 .voiceed-control:focus-visible {
   outline: 2px solid var(--accent-cyan);
@@ -200,7 +201,7 @@ body :is(.wellness-main, .services-main) .report-input {
   padding: 0.5rem 0.75rem;
   border-radius: var(--control-radius);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-entry-size);
   line-height: 1.4;
 }
 body :is(.wellness-main, .services-main) .form-group textarea {
@@ -215,6 +216,17 @@ body :is(.wellness-main, .services-main) .card-body .card-btn {
   }
 }
 @media (pointer: coarse) {
+  :root {
+    --text-entry-size: 1rem;
+  }
+  .voiceed-control {
+    min-height: 2.75rem;
+  }
+  body .wellness-main :is(.search-input, .custom-goal-input, .journal-input),
+  body .dashboard-filters .filter-select {
+    min-height: 2.75rem;
+    font-size: var(--text-entry-size);
+  }
   .btn,
   .btn-sm,
   .btn--sm {
@@ -230,12 +242,8 @@ body :is(.wellness-main, .services-main) .card-body .card-btn {
   }
 }
 @media (max-width: 600px) {
-  body
-    :is(.wellness-main, .services-main)
-    .form-group
-    :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-  body :is(.wellness-main, .services-main) .report-input {
-    font-size: 1rem;
+  :root {
+    --text-entry-size: 1rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

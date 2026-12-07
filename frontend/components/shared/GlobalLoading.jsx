@@ -22,10 +22,18 @@ export function LoadingFallback() {
   return null;
 }
 
+export function LoadingLogo({ label = 'Loading' }) {
+  const theme = useActiveTheme();
+  return (
+    <span className="voiceed-loading-logo" role="status">
+      <img src={themeLogoSrc(theme)} alt="" />
+      <span className="voiceed-loading-status">{label}</span>
+    </span>
+  );
+}
+
 function LoadingOverlay() {
   const dialog = useRef(null);
-  const theme = useActiveTheme();
-
   useLayoutEffect(() => {
     const element = dialog.current;
     element.showModal();
@@ -51,8 +59,7 @@ function LoadingOverlay() {
       aria-label="Loading"
       onCancel={(event) => event.preventDefault()}
     >
-      <img src={themeLogoSrc(theme)} alt="" />
-      <span role="status" className="voiceed-loading-status">Loading…</span>
+      <LoadingLogo />
     </dialog>
   );
 }

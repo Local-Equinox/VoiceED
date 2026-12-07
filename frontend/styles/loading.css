@@ -25,10 +25,20 @@ html:has(.voiceed-loading[open]) {
   background: transparent;
 }
 
-.voiceed-loading img {
-  width: clamp(96px, 24vw, 160px);
+.voiceed-loading-logo {
+  display: flex;
+  position: relative;
+  justify-content: center;
+}
+
+.voiceed-loading-logo img {
+  width: clamp(48px, 12vw, 72px);
   height: auto;
   animation: voiceed-loading-pulse 1.5s ease-in-out infinite;
+}
+
+.voiceed-loading .voiceed-loading-logo img {
+  width: clamp(96px, 24vw, 160px);
 }
 
 .voiceed-loading-status {
@@ -46,5 +56,5 @@ html:has(.voiceed-loading[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voiceed-loading img { animation: none; }
+  .voiceed-loading-logo img { animation: none; }
 }

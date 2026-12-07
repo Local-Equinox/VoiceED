@@ -137,17 +137,7 @@ export default function AdminReportDetailPage() {
           onUserMenuClick={handleUserMenuClick}
           onSettingsClick={handleSettingsClick}
         />
-        <main className={`dashboard-main ${styles.page}`}>
-          <div className="container">
-            <div className="dashboard-loading">
-              <p role="status">
-                {authLoading
-                  ? 'Checking administrator access…'
-                  : 'Loading report details…'}
-              </p>
-            </div>
-          </div>
-        </main>
+        <main className={`dashboard-main ${styles.page}`} aria-busy="true" />
         <Footer />
         <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
         <UserMenuModal

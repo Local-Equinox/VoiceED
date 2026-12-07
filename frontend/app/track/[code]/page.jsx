@@ -3,6 +3,7 @@
 
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import Link from 'next/link';
 import { REPORT_STATUSES, REPORT_STATUS_COLORS } from '@/lib/reportPresentation';
 import { usePathname, useParams } from 'next/navigation';
@@ -76,8 +77,8 @@ export default function TrackingPage() {
         />
         <main className={`tracking-main ${styles.page}`}>
           <div className="container">
-            <div className="tracking-loading" role="status">
-              <p>Loading report...</p>
+            <div className="tracking-loading">
+              <LoadingLogo label="Loading report" />
             </div>
           </div>
         </main>

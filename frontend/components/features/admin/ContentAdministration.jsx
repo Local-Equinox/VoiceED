@@ -1,7 +1,7 @@
 'use client';
 import ReviewFields from '@/components/features/admin/ReviewFields';
 import { Pagination } from '@/components/shared/Pagination';
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import { LoadingLogo, useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Navbar, Footer } from '@/components/shared';
@@ -151,7 +151,7 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
     <Navbar currentPage={pathname} onSettingsClick={() => setSettingsOpen(true)} />
     <main className={`dashboard-main ${styles.page}`}><div className="container">
       <div className={styles.header}><div><h1>{isDetail?'Content Review':historyMode?'Moderation History':'Content Dashboard'}</h1><p>{isDetail?'Review this content and its moderation history':historyMode?'Review recorded content moderation actions':'Review published content and manage moderation'}</p></div>{isDetail && <div className={styles.headerActions}><a className="btn btn--secondary" href="/admin">Back to content moderation</a>{allowed && <button type="button" className="btn btn--secondary" disabled={loading || detailLoading || saving} onClick={() => openDetail(kind,Number(id))}>Refresh</button>}</div>}</div>
-      {isLoading ? <p role="status">Checking administrator access…</p> : !allowed ? <div className="access-denied"><h2>Access Denied</h2><p>Administrator access is required.</p></div> : <>
+      {isLoading ? <LoadingLogo label="Checking administrator access" /> : !allowed ? <div className="access-denied"><h2>Access Denied</h2><p>Administrator access is required.</p></div> : <>
         {!isDetail && <>
         {!historyMode && <>{statisticsError && <p role="alert">{statisticsError}</p>}<ContentStatistics data={aggregates?.session===session?aggregates.value:null} /></>}
         <section aria-label="Moderation tools"><div>
@@ -193,7 +193,7 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
             </div>
           </div>
           {error && <p role="alert">{error} <button type="button" onClick={() => setRevision(value => value + 1)}>Retry list</button></p>}
-          {loading ? <p role="status">Loading content…</p> : !error && visibleData?.items.length === 0 ? <p>No matching content.</p> : <div className={styles.collection}>{visibleData?.items.map(item => view === 'audit' ? <article className={styles.record} key={item.id}><h3>{item.content_title}</h3><p>{item.content_type} #{item.content_id} · {new Date(item.created_at).toLocaleString()} · {item.administrator}</p><p>Reason: {item.reason}</p>{item.policy_reference && <p>Policy explanation: {item.policy_reference}</p>}{item.internal_notes && <p>Administrator-only notes: {item.internal_notes}</p>}<a className="btn btn--secondary btn--sm" href={`/admin/content/${item.content_type}/${item.content_id}`}>Review content</a></article> : <article className={styles.record} key={`${item.kind}:${item.id}`}><h3>{item.title}</h3><p>{item.post_type} #{item.id} · {item.author} · {new Date(item.created_at).toLocaleString()} · <span className={styles.badge}>{item.removed_at ? 'Removed' : 'Not removed'}</span></p><p>{item.excerpt}</p><a className="btn btn--secondary btn--sm" href={`/admin/content/${item.kind}/${item.id}`}>Review content</a></article>)}</div>}
+          {loading ? <LoadingLogo label="Loading content" /> : !error && visibleData?.items.length === 0 ? <p>No matching content.</p> : <div className={styles.collection}>{visibleData?.items.map(item => view === 'audit' ? <article className={styles.record} key={item.id}><h3>{item.content_title}</h3><p>{item.content_type} #{item.content_id} · {new Date(item.created_at).toLocaleString()} · {item.administrator}</p><p>Reason: {item.reason}</p>{item.policy_reference && <p>Policy explanation: {item.policy_reference}</p>}{item.internal_notes && <p>Administrator-only notes: {item.internal_notes}</p>}<a className="btn btn--secondary btn--sm" href={`/admin/content/${item.content_type}/${item.content_id}`}>Review content</a></article> : <article className={styles.record} key={`${item.kind}:${item.id}`}><h3>{item.title}</h3><p>{item.post_type} #{item.id} · {item.author} · {new Date(item.created_at).toLocaleString()} · <span className={styles.badge}>{item.removed_at ? 'Removed' : 'Not removed'}</span></p><p>{item.excerpt}</p><a className="btn btn--secondary btn--sm" href={`/admin/content/${item.kind}/${item.id}`}>Review content</a></article>)}</div>}
           <Pagination
             label={historyMode ? 'Moderation history pages' : 'Content pages'}
             previousDisabled={loading || filters.page === 1}
@@ -206,7 +206,7 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
         </div></section>
         </>}
         {isDetail && <section className="wellness-card" aria-label="Content review"><div className="card-body">
-          {detailLoading && <p role="status">Loading review…</p>}{detailError && <p role="alert">{detailError}</p>}
+          {detailError && <p role="alert">{detailError}</p>}
           {visibleDetail && <>
             <h2>{visibleDetail.title}</h2>
             <ReviewFields fields={{

@@ -3,6 +3,7 @@
 
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { Pagination } from '@/components/shared/Pagination';
 import styles from './reports.module.css';
 import Link from 'next/link';
@@ -91,7 +92,7 @@ function ReportsContent() {
         <main className={`${styles.page}`}>
           <div className="container">
             <div className="dashboard-loading">
-              <p>Loading your reports...</p>
+              <LoadingLogo label="Loading your reports" />
             </div>
           </div>
         </main>

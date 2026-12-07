@@ -5,7 +5,7 @@
 
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { authFetch } from '@/lib/authFetch';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuthContext } from '@/context/AuthContext';
 
 export function SettingsModal({ isOpen, onClose }) {
@@ -15,6 +15,7 @@ export function SettingsModal({ isOpen, onClose }) {
   });
   // Color picked in the modal; only applied when the user clicks Save Settings.
   const [selected, setSelected] = useState('blue');
+  const closeButton = useRef(null);
 
   const applySettings = (newSettings) => {
     // Remove all existing color themes
@@ -99,6 +100,36 @@ export function SettingsModal({ isOpen, onClose }) {
     }
   }, [isOpen, settings.color]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButton.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [isOpen]);
+
+  const handleDialogKeys = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    } else if (event.key === 'Tab') {
+      const controls = event.currentTarget.querySelectorAll(
+        'button:not(:disabled), input[type="radio"]:checked:not(:disabled)'
+      );
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -107,11 +138,12 @@ export function SettingsModal({ isOpen, onClose }) {
       className={'modal ' + (isOpen ? 'show' : '')}
       onClick={onClose}
     >
-      <div className="modal-content settings-dialog" role="dialog" aria-modal="true" aria-labelledby="theme-settings-title" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content settings-dialog" role="dialog" aria-modal="true" aria-labelledby="theme-settings-title" onClick={(e) => e.stopPropagation()} onKeyDown={handleDialogKeys}>
         <button
           type="button"
           className="modal-close-btn"
           aria-label="Close settings"
+          ref={closeButton}
           onClick={onClose}
         >
           <span aria-hidden="true">&times;</span>

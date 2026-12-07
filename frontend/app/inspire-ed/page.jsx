@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowButton, Pagination } from '@/components/shared/Pagination';
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import { LoadingLogo, useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import { inspireRequest, postPath, shareLink } from '@/services/inspire';
@@ -236,7 +236,7 @@ function InspireEDContent() {
               {mine && <p>Your published content. <a href="/inspire-ed">Browse all posts</a></p>}
               {error && <p role="alert">{error} <button type="button" onClick={() => setRevision(value => value + 1)}>Retry</button></p>}
               {notice && <p role="status">{notice}</p>}
-              {loading && <p role="status">Loading posts…</p>}
+              {loading && <LoadingLogo label="Loading posts" />}
               {directId && <a className="quote-btn" href="/inspire-ed">Back to posts</a>}
               {/* Home Tab */}
               <div className={`tab-content ${activeTab === 'home' ? 'active' : ''}`} id="home-tab">

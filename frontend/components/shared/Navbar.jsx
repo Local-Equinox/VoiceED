@@ -44,6 +44,8 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
   const dashboardButton = useRef(null);
   const dashboardMenu = useRef(null);
   const headerRef = useRef(null);
+  const mobileToggle = useRef(null);
+  const mobileClose = useRef(null);
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
@@ -67,6 +69,9 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
     closeMenu();
   }, [pathname, authenticated, currentUser?.role, closeMenu]);
   useEffect(() => {
+    if (isMobile && isOpen) mobileClose.current?.focus();
+  }, [isMobile, isOpen]);
+  useEffect(() => {
     if (!menu) return;
     const outside = (event) => {
       if (!list.current?.contains(event.target)) setMenu(null);
@@ -78,6 +83,24 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
     setMenu(null);
     closeMenu();
   };
+  const dismissMobileMenu = () => {
+    close();
+    mobileToggle.current?.focus();
+  };
+  const mobileMenuKey = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dismissMobileMenu();
+    } else if (event.key === 'Tab') {
+      const controls = event.currentTarget.querySelectorAll('a[href], button:not(:disabled)');
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+  };
   const navigate = (event, href) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -85,7 +108,8 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
     navigateToService(href);
   };
   const settings = () => {
-    close();
+    if (isMobile) dismissMobileMenu();
+    else close();
     if (onSettingsClick) onSettingsClick();
     else setSettingsOpen(true);
   };
@@ -301,6 +325,7 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
               onKeyDown={(event) => triggerKey(event, 'profile')}
             >
               <i className="fas fa-user" aria-hidden="true" />
+              {isMobile && <span>Profile</span>}
             </button>
             {menu === 'profile' && (
               <ul
@@ -367,7 +392,7 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
     </nav>
   );
   return (
-    <header ref={headerRef} className="header">
+    <header ref={headerRef} className={`header ${styles.header}`}>
       <div className="container">
         <div className="header-content">
           <div className="logo-section">
@@ -393,8 +418,9 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
           </div>
           <button
             type="button"
-            className="mobile-menu-btn"
+            className={styles.mobileToggle}
             id="mobileMenuBtn"
+            ref={mobileToggle}
             onClick={() => {
               setMenu(null);
               toggleMenu();
@@ -403,18 +429,34 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
             aria-controls="navbar"
             aria-label="Toggle navigation menu"
           >
-            <i className={isOpen ? 'fas fa-times' : 'fas fa-bars'} />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
           </button>
           {isMobile
             ? createPortal(
                 <div
                   className={styles.mobileOverlay}
-                  style={{ display: isOpen ? 'block' : 'none' }}
+                  hidden={!isOpen}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="mobile-navigation-title"
+                  onKeyDown={mobileMenuKey}
                   onClick={(event) => {
-                    if (event.target === event.currentTarget) close();
+                    if (event.target === event.currentTarget) dismissMobileMenu();
                   }}
                 >
-                  {nav}
+                  <div className={styles.mobilePanel}>
+                    <div className={styles.mobilePanelHeader}>
+                      <h2 id="mobile-navigation-title">Menu</h2>
+                      <button type="button" className={styles.mobileClose} ref={mobileClose} onClick={dismissMobileMenu} aria-label="Close navigation menu">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                          <path d="m6 6 12 12M18 6 6 18" />
+                        </svg>
+                      </button>
+                    </div>
+                    {nav}
+                  </div>
                 </div>,
                 document.body
               )

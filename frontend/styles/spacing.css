@@ -103,7 +103,19 @@ body :is(.wellness-main, .services-main) :is(.form-actions, .card-actions) {
 }
 @media (max-width: 600px) {
   :root {
-    --space-page-gap: 1.5rem;
+    --space-page-gap: 1rem;
+  }
+  html {
+    scroll-padding-top: calc(var(--voiceed-navbar-height, 5rem) + var(--space-sm));
+  }
+  .home-main {
+    padding-top: calc(var(--voiceed-navbar-height, 5rem) + var(--space-page-gap));
+  }
+  .home-main .dashboard-welcome {
+    margin-top: var(--space-sm);
+  }
+  body .wellness-main .wellness-hero {
+    position: static;
   }
   body :is(.wellness-main, .services-main) .wellness-card {
     padding: var(--space-md);
