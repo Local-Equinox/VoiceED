@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
 import { Navbar, Footer } from '@/components/shared';
 import { useModals } from '@/components/shared/GlobalModals';
 import { useAuthContext } from '@/context/AuthContext';
@@ -12,16 +11,6 @@ export function ReportEDContent() {
   const pathname = usePathname();
   const { setSettingsOpen } = useModals();
   const { currentUser, isLoading } = useAuthContext();
-  const [headerHeight, setHeaderHeight] = useState(128);
-  useEffect(() => {
-    const header = document.querySelector('.header');
-    if (!header) return;
-    const measure = () => setHeaderHeight(header.getBoundingClientRect().height);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
   const handleMapSearch = (event) => {
     event.preventDefault();
     const term = event.currentTarget.searchTerm.value.trim();
@@ -35,10 +24,7 @@ export function ReportEDContent() {
   return (
     <>
       <Navbar currentPage={pathname} onSettingsClick={() => setSettingsOpen(true)} />
-      <main
-        className={`wellness-main ${styles.page}`}
-        style={{ '--report-header-height': `${headerHeight}px` }}
-      >
+      <main className={`wellness-main ${styles.page}`}>
         <div className="container">
           <div className="wellness-hero">
             <h2>ReportED</h2>

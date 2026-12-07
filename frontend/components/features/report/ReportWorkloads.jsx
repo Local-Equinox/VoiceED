@@ -64,7 +64,7 @@ export default function ReportWorkloads({
         <LoadingLogo label="Loading assigned reports" />
       ) : oversight ? (
         <>
-          <div className={styles.workloadTable}>
+          <div className={styles.workloadTable} role="region" aria-label="Administrator workloads" tabIndex={0}>
             <table>
               <thead>
                 <tr>

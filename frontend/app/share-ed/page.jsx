@@ -239,11 +239,14 @@ export default function ShareEd() {
             <div className="wellness-card">
               <div className="card-header"><h3>Resource search</h3><div className="share-upload-action"><button type="button" className="btn btn--primary btn--sm" aria-label="Upload resource" onClick={() => { if (!isLoggedIn) { setLoginRequiredOpen(true); return; } setUploadOpen(true); setSuccess(''); }}><i className="fas fa-upload" /> Upload</button></div></div>
               <div className="card-body">
-                <p className="card-description">Learn together, grow together — access community-contributed study materials and reviewer sheets.</p>
-                <div className="search-bar-container">
-                  <input aria-label="Search study materials" className="search-input" placeholder="Search by keyword, topic, or course code..." value={search} onChange={event => setSearch(event.target.value)} />
-                  <button type="button" className="search-btn" aria-label="Search" onClick={() => { setDebouncedSearch(search.trim()); setPage(1); }}><i className="fas fa-search" /></button>
-                </div>
+                <form className="search-bar-container" onSubmit={event => { event.preventDefault(); setDebouncedSearch(search.trim()); setPage(1); }}>
+                  <input type="search" enterKeyHint="search" aria-label="Search study materials" className="search-input" placeholder="Keyword or course" value={search} onChange={event => setSearch(event.target.value)} />
+                  <button type="submit" className="search-btn" aria-label="Search">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 5 5" />
+                    </svg>
+                  </button>
+                </form>
                 <div className="filter-container">
                   <ShareError message={subjectError} onRetry={() => setSubjectRevision(value => value + 1)} />
                   <div className="filter-group"><label htmlFor="subjectFilter">Subject/Course</label>

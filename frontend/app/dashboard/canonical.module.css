@@ -2030,3 +2030,55 @@
 .canonical :global(.notification-list::-webkit-scrollbar-thumb:hover) {
   background: var(--accent-blue);
 }
+
+@media (max-width: 600px) {
+  .canonical :global(.dashboard-wrapper),
+  .canonical :global(.main-content) {
+    gap: 1rem;
+  }
+
+  .canonical :global(.dashboard-wrapper) {
+    margin-top: 0;
+  }
+
+  .canonical :global(.welcome-section) {
+    padding: 1rem;
+  }
+
+  .canonical :global(.welcome-content) {
+    padding: 0;
+    text-align: left;
+  }
+
+  .canonical :global(.welcome-section p) {
+    margin-bottom: 0.65rem;
+    font-size: 1rem;
+  }
+
+  .canonical :global(.quote-box) {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .canonical :global(.quote-box p) {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .canonical :global(.stats-grid),
+  .canonical :global(.quick-actions) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .canonical :global(.stat-card) {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.75rem;
+  }
+
+  .canonical :global(.stat-card .stat-icon) {
+    width: 28px;
+    height: 28px;
+  }
+}

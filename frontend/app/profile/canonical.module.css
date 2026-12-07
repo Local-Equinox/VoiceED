@@ -103,7 +103,7 @@
 
 .canonical :global(.info-grid) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   gap: 1.5rem;
 }
 
@@ -128,6 +128,7 @@
   font-size: 1.1rem;
   font-weight: 500;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .canonical :global(.status-active) {
@@ -347,7 +348,7 @@
   }
 
   .canonical :global(.info-grid) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .canonical :global(.stats-grid) {
@@ -387,6 +388,31 @@
 
   .canonical :global(.profile-card h3) {
     font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .canonical :global(.profile-main) {
+    padding-top: var(--space-page-gap);
+  }
+
+  .canonical :global(.profile-container) {
+    gap: 1rem;
+    padding-inline: 0;
+  }
+
+  .canonical :global(.profile-card),
+  .canonical :global(.info-section) {
+    padding: 1rem;
+  }
+
+  .canonical :global(.profile-info) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .canonical :global(.info-grid) {
+    gap: 0.75rem;
   }
 }
 

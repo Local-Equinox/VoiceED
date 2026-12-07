@@ -145,12 +145,7 @@
   box-sizing: border-box;
 }
 
-:root {
-  --voiceed-background-overlay: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4));
-}
-
 body {
-  --voiceed-background-image: url('/bg.jpg');
   font-family: 'Poppins', sans-serif;
   line-height: 1.6;
   color: var(--text-primary);
@@ -161,6 +156,11 @@ body {
 
 /* Keep the themed artwork anchored to the viewport across route changes. */
 body::before {
+  --background-shade: color-mix(
+    in srgb,
+    color-mix(in srgb, #000 65%, var(--primary-dark)) 40%,
+    transparent
+  );
   content: '';
   position: fixed;
   inset: 0 0 auto;
@@ -168,7 +168,9 @@ body::before {
   height: 100lvh;
   z-index: -1;
   pointer-events: none;
-  background: var(--voiceed-background-overlay), var(--voiceed-background-image);
+  background-image:
+    linear-gradient(var(--background-shade), var(--background-shade)),
+    url('/night-cityscape.webp');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -420,10 +422,6 @@ body::before {
   --glow-cyan: #9933ff;
 }
 
-body.purple-theme {
-  --voiceed-background-image: url('/bg-purple.jpg');
-}
-
 .red-theme {
   --primary-dark: #330000;
   --primary-blue: #660000;
@@ -435,10 +433,6 @@ body.purple-theme {
   --border-glow: rgba(255, 51, 51, 0.3);
   --shadow-glow: 0 0 20px rgba(255, 51, 51, 0.5);
   --glow-cyan: #ff3333;
-}
-
-body.red-theme {
-  --voiceed-background-image: url('/bg-red.jpg');
 }
 
 .green-theme {
@@ -454,10 +448,6 @@ body.red-theme {
   --glow-cyan: #33ff33;
 }
 
-body.green-theme {
-  --voiceed-background-image: url('/bg-green.jpg');
-}
-
 .orange-theme {
   --primary-dark: #332200;
   --primary-blue: #664400;
@@ -471,10 +461,6 @@ body.green-theme {
   --glow-cyan: #ff9933;
 }
 
-body.orange-theme {
-  --voiceed-background-image: url('/bg-orange.jpg');
-}
-
 .pink-theme {
   --primary-dark: #330033;
   --primary-blue: #660066;
@@ -486,10 +472,6 @@ body.orange-theme {
   --border-glow: rgba(255, 102, 204, 0.3);
   --shadow-glow: 0 0 20px rgba(255, 102, 204, 0.5);
   --glow-cyan: #ff66cc;
-}
-
-body.pink-theme {
-  --voiceed-background-image: url('/bg-pink.jpg');
 }
 
 .white-theme {
@@ -885,6 +867,10 @@ body.pink-theme {
 
 #settingsModal .modal-content {
   max-width: 400px;
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--primary-dark);
 }
 
 .modal-content .input-group {
@@ -3061,116 +3047,8 @@ body.orange-theme .notification-header {
   color: #332200;
 }
 
-/* Mobile Menu Button */
-.mobile-menu-btn {
-  display: none;
-  background: none;
-  border: none;
-  color: var(--text-primary);
-  font-size: 1.5rem;
-  cursor: pointer;
-  padding: 0.5rem;
-  transition: all 0.3s ease;
-}
-
-.mobile-menu-btn:hover {
-  color: var(--accent-cyan);
-}
-
-.mobile-menu-btn.active i {
-  transform: rotate(90deg);
-}
-
 /* Responsive Design */
 @media (max-width: 768px) {
-  .mobile-menu-btn {
-    display: block;
-    font-size: 1.5rem;
-    padding: 0.75rem;
-  }
-
-  .header-content {
-    flex-direction: row;
-    gap: 0.5rem;
-    padding: 0.5rem 0;
-    align-items: center;
-  }
-
-  .logo-section {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.5rem;
-    flex: 1;
-  }
-
-  .logo img {
-    width: 60px;
-    height: 60px;
-  }
-
-  .brand-text h1 {
-    font-size: 1.4rem;
-  }
-
-  .brand-text p {
-    font-size: 0.75rem;
-  }
-
-  .navbar {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(10, 10, 31, 0.98);
-    padding: 2rem;
-    border-radius: 20px;
-    border: 1px solid var(--border-glow);
-    box-shadow: var(--shadow-glow);
-    width: 90%;
-    max-width: 350px;
-    backdrop-filter: blur(10px);
-    opacity: 0;
-    visibility: hidden;
-    transition: all 0.3s ease;
-    z-index: 2001;
-  }
-
-  .navbar.active {
-    opacity: 1;
-    visibility: visible;
-  }
-
-  .navbar ul {
-    flex-direction: column;
-    gap: 0.5rem;
-    text-align: center;
-    flex-wrap: nowrap;
-    justify-content: center;
-  }
-
-  .nav-links li {
-    font-size: 1.2rem;
-    padding: 0.8rem 0;
-    width: 100%;
-  }
-
-  .nav-links a {
-    display: block;
-    padding: 0.8rem;
-    width: 100%;
-    border-radius: 8px;
-    transition: background 0.3s ease;
-  }
-
-  .nav-links a:hover {
-    background: rgba(0, 212, 255, 0.1);
-  }
-
-  /* Settings button visible on mobile */
-  .settings-nav-btn {
-    display: block !important;
-  }
-
   .dashboard-grid {
     grid-template-columns: 1fr;
     gap: 1rem;
@@ -3526,43 +3404,6 @@ body.orange-theme .notification-header {
 }
 
 @media (max-width: 480px) {
-  .header-content {
-    padding: 0.5rem 0;
-    gap: 0.5rem;
-  }
-
-  .logo img {
-    width: 50px;
-    height: 50px;
-  }
-
-  .brand-text h1 {
-    font-size: 1.2rem;
-  }
-
-  .brand-text p {
-    font-size: 0.7rem;
-  }
-
-  .mobile-menu-btn {
-    font-size: 1.3rem;
-    padding: 0.5rem;
-  }
-
-  .navbar {
-    width: 95%;
-    padding: 1.5rem;
-  }
-
-  .nav-links li {
-    font-size: 1rem;
-    padding: 0.6rem 0;
-  }
-
-  .nav-links a {
-    padding: 0.6rem;
-  }
-
   .hero h1 {
     font-size: 1.2rem;
   }
@@ -8370,6 +8211,54 @@ body.orange-theme .notification-progress {
   border-color: var(--accent-cyan);
   background: rgba(255, 255, 255, 0.08);
   box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+}
+
+@media (max-width: 600px) {
+  .login-centered-container {
+    padding: 1rem 0.75rem;
+  }
+
+  .login-centered-container .login-card {
+    margin: 0;
+    padding: 1rem;
+  }
+
+  .login-centered-container .login-card-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .login-centered-container .input-group {
+    text-align: left;
+  }
+
+  .login-card.register-card-wider .birthday-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+
+  .login-card.register-card-wider .birthday-select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 1.15rem 0.5rem 0.4rem;
+    background-position: right 0.35rem center;
+    background-size: 0.75rem;
+    text-overflow: ellipsis;
+  }
+
+  #settingsModal .settings-dialog {
+    width: min(25rem, 100% - 1.5rem);
+    padding: 1rem;
+  }
+
+  .settings-dialog .color-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-dialog .modal-close-btn {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* Gender Select Styling */

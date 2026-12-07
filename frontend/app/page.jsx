@@ -20,7 +20,7 @@ export default function HomePage() {
         onSettingsClick={handleSettingsClick}
       />
 
-      <main className="dashboard-main">
+      <main className="dashboard-main home-main">
         <div className="container">
           {/* Hero Section - match base HTML: NO card wrapper, just dashboard-welcome */}
           <div className="dashboard-welcome">
