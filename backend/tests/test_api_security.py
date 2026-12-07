@@ -7,6 +7,7 @@ import uuid
 import httpx
 import pytest
 from fastapi import HTTPException
+from gotrue.errors import AuthApiError, AuthRetryableError
 from jose import jwt
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -163,3 +164,100 @@ async def test_supabase_claims_and_provider_confirmation(monkeypatch):
     provider.assert_awaited_once()
     provider.side_effect = ValueError("Provider rejected signature")
     assert await auth_service.get_user(token()) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("operation", "provider_error", "expected"),
+    [
+        ("register", AuthApiError("fixture provider detail", 500, "unexpected_failure"), 503),
+        ("login", AuthRetryableError("fixture provider detail", 503), 503),
+        ("login", AuthApiError("fixture provider detail", 400, "email_not_confirmed"), 401),
+        ("register", AuthApiError("fixture provider detail", 429, "over_email_send_rate_limit"), 429),
+    ],
+)
+async def test_password_provider_failures(rate_store, monkeypatch, operation, provider_error, expected):
+    monkeypatch.setitem(app.dependency_overrides, get_db, lambda: None)
+    monkeypatch.setattr(profile_service, "get_by_email", AsyncMock(return_value=None))
+    auth_method = "sign_up" if operation == "register" else "sign_in"
+    monkeypatch.setattr(auth_service, auth_method, AsyncMock(side_effect=provider_error))
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            f"/api/v1/auth/{operation}",
+            json={"email": "fixture@example.com", "password": "FixturePass1!"},
+        )
+
+    assert response.status_code == expected
+    assert "fixture provider detail" not in response.text
+    if expected == 429:
+        assert response.headers["Retry-After"] == "60"
+
+
+@pytest.mark.asyncio
+async def test_password_auth_uses_a_public_key(monkeypatch):
+    settings = api_security.settings
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://test-project.invalid")
+    monkeypatch.setattr(settings, "SUPABASE_PUBLISHABLE_KEY", None)
+    monkeypatch.setattr(settings, "SUPABASE_ANON_KEY", None)
+
+    with pytest.raises(HTTPException) as unavailable:
+        auth_service.new_auth_client()
+    assert unavailable.value.status_code == 503
+
+    monkeypatch.setattr(settings, "SUPABASE_ANON_KEY", "legacy-fixture-key")
+    async with auth_service.new_auth_client() as client:
+        assert client._headers["apikey"] == "legacy-fixture-key"
+
+    monkeypatch.setattr(settings, "SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture")
+    async with auth_service.new_auth_client() as client:
+        assert client._headers["apikey"] == "sb_publishable_fixture"
+        assert "Authorization" not in client._headers
+
+
+@pytest.mark.asyncio
+async def test_password_registration_and_login(rate_store, monkeypatch):
+    now = datetime.now(timezone.utc)
+    user = SimpleNamespace(
+        id=str(uuid.uuid4()),
+        identities=[object()],
+        email_confirmed_at=None,
+        user_metadata={},
+    )
+    profile = Profile(
+        id=uuid.UUID(user.id),
+        email="fixture@example.com",
+        username="fixture",
+        role=UserRole.STUDENT,
+        is_active=True,
+        theme="blue",
+        created_at=now,
+    )
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
+    monkeypatch.setitem(app.dependency_overrides, get_db, lambda: db)
+    monkeypatch.setattr(profile_service, "get_by_email", AsyncMock(return_value=None))
+    monkeypatch.setattr(profile_service, "ensure_profile_exists", AsyncMock(return_value=profile))
+    monkeypatch.setattr(auth_service, "sign_up", AsyncMock(return_value=user))
+    monkeypatch.setattr(auth_service, "sign_in", AsyncMock(return_value=user))
+    issue_session = AsyncMock(return_value=("fixture-access", "fixture-refresh"))
+    monkeypatch.setattr(auth_service, "issue_api_session", issue_session)
+
+    credentials = {"email": profile.email, "password": "FixturePass1!"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        registration = await client.post("/api/v1/auth/register", json=credentials)
+        assert registration.status_code == 201
+        assert not registration.json()["user"]["email_verified"]
+        assert "set-cookie" not in registration.headers
+
+        user.email_confirmed_at = now
+        login = await client.post("/api/v1/auth/login", json=credentials)
+        assert login.status_code == 200
+        assert login.json()["user"]["email_verified"]
+        assert login.json()["access_token"] == "fixture-access"
+        assert "HttpOnly" in login.headers["set-cookie"]
+
+    issue_session.assert_awaited_once_with(db, profile, True)

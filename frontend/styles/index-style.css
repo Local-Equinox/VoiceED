@@ -1544,17 +1544,16 @@ body.pink-theme {
 }
 
 .message-item {
-  background: rgba(0, 212, 255, 0.03);
-  border: 1px solid rgba(0, 212, 255, 0.15);
-  border-radius: 12px;
+  background: var(--record-card-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius);
   padding: 1.5rem;
   margin-bottom: 1rem;
   transition: all 0.3s ease;
 }
 
 .message-item:hover {
-  background: rgba(0, 212, 255, 0.08);
-  border-color: rgba(0, 212, 255, 0.3);
+  border-color: var(--accent-cyan);
   transform: translateY(-2px);
 }
 
@@ -4024,8 +4023,9 @@ body.orange-theme .notification-header {
 }
 
 .journal-entry {
-  background: rgba(0, 212, 255, 0.05);
-  border-radius: 10px;
+  background: var(--record-card-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius);
   padding: 1rem;
   margin-bottom: 1rem;
 }
@@ -5829,9 +5829,9 @@ body.orange-theme .notification-header {
 
 /* Post Card Styles */
 .post-card {
-  background: rgba(0, 212, 255, 0.05);
-  border: 2px solid rgba(0, 212, 255, 0.2);
-  border-radius: 16px;
+  background: var(--record-card-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius);
   padding: 1.5rem;
 }
 
@@ -6059,16 +6059,15 @@ body.orange-theme .notification-header {
 }
 
 .story-card {
-  background: rgba(0, 212, 255, 0.05);
-  border: 1px solid rgba(0, 212, 255, 0.2);
-  border-radius: 12px;
+  background: var(--record-card-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius);
   padding: 2rem;
   transition: all 0.3s ease;
 }
 
 .story-card:hover {
-  background: rgba(0, 212, 255, 0.1);
-  border-color: rgba(0, 212, 255, 0.4);
+  border-color: var(--accent-cyan);
   transform: translateY(-3px);
 }
 
@@ -6180,9 +6179,9 @@ body.orange-theme .notification-header {
 }
 
 .kudos-card {
-  background: rgba(0, 212, 255, 0.05);
-  border: 1px solid rgba(0, 212, 255, 0.2);
-  border-radius: 12px;
+  background: var(--record-card-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius);
   padding: 2rem;
   position: relative;
 }
@@ -6249,17 +6248,16 @@ body.orange-theme .notification-header {
 }
 
 .milestone-card {
-  background: rgba(0, 212, 255, 0.05);
-  border: 1px solid rgba(0, 212, 255, 0.2);
-  border-radius: 12px;
+  background: var(--record-card-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius);
   padding: 1.5rem;
   text-align: center;
   transition: all 0.3s ease;
 }
 
 .milestone-card:hover {
-  background: rgba(0, 212, 255, 0.1);
-  border-color: rgba(0, 212, 255, 0.4);
+  border-color: var(--accent-cyan);
   transform: translateY(-3px);
 }
 
@@ -6867,9 +6865,9 @@ body.orange-theme .notification-progress {
 }
 
 .resource-card {
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(0, 212, 255, 0.3);
-  border-radius: 12px;
+  background: var(--record-card-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius);
   padding: 1.5rem;
   display: flex;
   gap: 1rem;
@@ -6879,7 +6877,7 @@ body.orange-theme .notification-progress {
 .resource-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 25px rgba(0, 212, 255, 0.3);
-  border-color: rgba(0, 212, 255, 0.6);
+  border-color: var(--accent-cyan);
 }
 
 .resource-preview {
@@ -8297,7 +8295,11 @@ body.orange-theme .notification-progress {
   background: rgba(255, 68, 68, 0.1);
 }
 
-.match-indicator i {
+.input-group .match-indicator i {
+  position: static;
+  transform: none;
+  color: inherit;
+  filter: none;
   font-size: 0.7rem;
 }
 

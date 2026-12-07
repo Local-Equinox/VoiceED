@@ -1,0 +1,29 @@
+.document {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  color: var(--text-primary);
+  background: var(--record-card-surface, var(--primary-dark));
+  border: 1px solid var(--border-glow);
+  border-radius: var(--record-card-radius, 1rem);
+}
+
+.document section {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-glow);
+}
+
+.document h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.15rem;
+}
+
+.document p {
+  color: var(--text-secondary);
+}
+
+.document a {
+  color: var(--record-card-accent, var(--accent-cyan));
+  text-underline-offset: 0.2em;
+}

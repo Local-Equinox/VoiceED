@@ -19,7 +19,7 @@
   font-size: 1.2rem;
   margin-bottom: 1rem;
 }
-.page a:not(:global(.btn)):not(:global(.stat-card)) {
+.page a:not(:global(.btn)):not(:global(.stat-card)):not(:global(.report-card-link)) {
   color: var(--accent-cyan);
   text-underline-offset: 0.2em;
 }
@@ -243,9 +243,9 @@
   align-items: start;
   gap: 0.5rem 1rem;
   padding: 1rem;
-  background: var(--primary-dark);
+  background: var(--record-card-surface);
   border: 1px solid var(--border-glow);
-  border-radius: 10px;
+  border-radius: var(--record-card-radius);
 }
 .record > :not(button) {
   grid-column: 1;
@@ -374,8 +374,8 @@
   margin: 0.85rem 0;
   padding: 1rem;
   border: 1px solid var(--border-glow);
-  border-radius: 10px;
-  background: var(--primary-dark);
+  border-radius: var(--record-card-radius);
+  background: var(--record-card-surface);
 }
 .activityRecord h3 {
   font-size: 1rem;
@@ -407,8 +407,8 @@
   padding: clamp(1.25rem, 3vw, 2rem);
   margin-bottom: 1.5rem;
   border: 1px solid var(--border-glow);
-  border-radius: 16px;
-  background: var(--card-background);
+  border-radius: var(--record-card-radius);
+  background: var(--record-card-surface);
 }
 .reportTopRow,
 .reportAdminActions,
@@ -523,9 +523,9 @@
 .reportDetail :global(.admin-report-section) {
   padding: 1rem;
   margin-bottom: 1rem;
-  background: var(--card-background);
+  background: var(--record-card-surface);
   border: 1px solid var(--border-glow);
-  border-radius: 12px;
+  border-radius: var(--record-card-radius);
   min-width: 0;
 }
 .reportDetail :global(.admin-status-badge) {
@@ -544,18 +544,6 @@
 .page :global(.reports-list) {
   display: grid;
   gap: 1rem;
-}
-.page :global(.report-card--admin) {
-  padding: 1rem;
-  border: 1px solid var(--border-glow);
-  border-radius: 12px;
-  background: var(--card-background);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-.page :global(.report-card--admin):focus-visible {
-  outline: 2px solid var(--accent-cyan);
-  outline-offset: 3px;
 }
 .successNotice {
   padding: 0.85rem 1rem;
@@ -592,100 +580,9 @@
   color: var(--text-secondary);
   font-weight: 500;
 }
-.page :global(.report-card--admin) {
-  padding: 1.5rem;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.08);
-  transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
-}
-.page :global(.report-card--admin.clickable) {
-  cursor: pointer;
-}
-.page :global(.report-card--admin.clickable):hover {
-  border-color: var(--accent-cyan);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--accent-cyan) 12%, transparent);
-}
-.page :global(.report-card-header) {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.page :global(.report-card-title-section) {
-  min-width: 0;
-}
-.page :global(.report-card-title) {
-  margin: 0 0 0.6rem;
-  font-size: 1.1rem;
-  line-height: 1.5;
-}
-.page :global(.report-card-meta) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-}
-.page :global(.report-card-tracking) code,
 .reportDetail :global(.tracking-code) code {
   color: var(--accent-cyan);
   font-family: inherit;
-  font-weight: 500;
-}
-.page :global(.report-card-status) {
-  flex-shrink: 0;
-  max-width: 100%;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--report-status-color);
-  background: color-mix(in srgb, var(--report-status-color) 14%, var(--primary-dark));
-  color: var(--text-primary);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-.page :global(.report-card-body) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem 1.25rem;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-glow);
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-}
-.page :global(.report-card-body) > div {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-.page :global(.report-card-body) i {
-  color: var(--accent-cyan);
-}
-.page :global(.report-card-description) {
-  flex-basis: 100%;
-  margin: 0;
-  line-height: 1.8;
-  color: var(--text-primary);
-}
-.page :global(.report-card-anonymous-badge) {
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--border-glow);
-  border-radius: 8px;
-}
-.page :global(.report-card-click-hint) {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  border-top: 1px solid var(--border-glow);
-  margin-top: 1rem;
-  padding-top: 0.85rem;
-  color: var(--accent-cyan);
-  font-size: 0.8rem;
   font-weight: 500;
 }
 .page :global(.detail-header) {
@@ -834,7 +731,6 @@
 }
 .reportDetail :global(.admin-report-section) {
   padding: 1.5rem;
-  border-radius: 16px;
 }
 .reportDetail :global(.admin-report-section) h3 {
   margin: 0 0 1rem;
@@ -1050,9 +946,6 @@
     margin-left: 0;
     justify-content: flex-start;
   }
-  .page :global(.report-card-header) {
-    flex-wrap: wrap;
-  }
   .reportDetail :global(.timeline-progress) {
     grid-template-columns: 1fr;
     gap: 0;
@@ -1083,8 +976,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stats :global(.stat-card),
-  .page :global(.report-card--admin) {
+  .stats :global(.stat-card) {
     transition: none;
   }
 }

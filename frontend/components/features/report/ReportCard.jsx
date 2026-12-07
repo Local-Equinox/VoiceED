@@ -4,6 +4,7 @@
 'use client';
 
 import Link from 'next/link';
+import styles from './ReportCard.module.css';
 
 const STATUS_LABELS = {
   submitted: 'Submitted',
@@ -75,7 +76,7 @@ export function ReportCard({
 
   return (
     <article
-      className={`report-card report-card--${variant} ${onClick || href ? 'clickable' : ''}`}
+      className={`${styles.card} report-card report-card--${variant} ${onClick || href ? 'clickable' : ''}`}
       onClick={handleClick}
       role={onClick ? 'button' : 'article'}
       tabIndex={onClick ? 0 : undefined}
@@ -106,11 +107,7 @@ export function ReportCard({
 
         <span
           className="report-card-status"
-          style={
-            variant === 'admin'
-              ? { '--report-status-color': statusColor }
-              : { backgroundColor: statusColor }
-          }
+          style={{ '--report-status-color': statusColor }}
         >
           {statusLabel}
         </span>
@@ -118,20 +115,20 @@ export function ReportCard({
 
       <div className="report-card-body">
         <div className="report-card-category">
-          <i className={categoryIcon}></i>
+          <i className={categoryIcon} aria-hidden="true" />
           <span>{categoryLabel}</span>
         </div>
 
         {report.location && (
           <div className="report-card-location">
-            <i className="fas fa-map-marker-alt"></i>
+            <i className="fas fa-map-marker-alt" aria-hidden="true" />
             <span>{report.location}</span>
           </div>
         )}
 
         {report.incident_date && (
           <div className="report-card-incident-date">
-            <i className="fas fa-calendar-alt"></i>
+            <i className="fas fa-calendar-alt" aria-hidden="true" />
             <span>Incident: {new Date(report.incident_date).toLocaleDateString()}</span>
           </div>
         )}
@@ -146,7 +143,7 @@ export function ReportCard({
 
         {report.is_anonymous && (
           <div className="report-card-anonymous-badge">
-            <i className="fas fa-user-secret"></i>
+            <i className="fas fa-user-secret" aria-hidden="true" />
             <span>Anonymous Report</span>
           </div>
         )}
@@ -155,7 +152,7 @@ export function ReportCard({
           report.attachments &&
           report.attachments.length > 0 && (
             <div className="report-card-attachments">
-              <i className="fas fa-paperclip"></i>
+              <i className="fas fa-paperclip" aria-hidden="true" />
               <span>
                 {report.attachments.length} attachment
                 {report.attachments.length > 1 ? 's' : ''}
@@ -190,14 +187,18 @@ export function ReportCard({
       )}
 
       {href && (
-        <Link className="report-card-click-hint report-card-link" href={href} aria-label={`View report: ${report.title}`}>
+        <Link
+          className="report-card-click-hint report-card-link"
+          href={href}
+          aria-label={`View details for ${report.title}`}
+        >
           View details <i className="fas fa-chevron-right" aria-hidden="true"></i>
         </Link>
       )}
 
       {!href && !showActions && onClick && (
         <div className="report-card-click-hint">
-          Click to view details <i className="fas fa-chevron-right"></i>
+          View details <i className="fas fa-chevron-right" aria-hidden="true" />
         </div>
       )}
     </article>
