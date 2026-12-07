@@ -88,7 +88,7 @@ function ReportsContent() {
           onUserMenuClick={handleUserMenuClick}
           onSettingsClick={handleSettingsClick}
         />
-        <main className={`${styles.page} voiceed-page-background`}>
+        <main className={`${styles.page}`}>
           <div className="container">
             <div className="dashboard-loading">
               <p>Loading your reports...</p>
@@ -116,7 +116,7 @@ function ReportsContent() {
         onSettingsClick={handleSettingsClick}
       />
 
-      <main className={`${styles.page} voiceed-page-background`}>
+      <main className={`${styles.page}`}>
         <div className="container">
           {/* Dashboard Header */}
           <div className="dashboard-header">

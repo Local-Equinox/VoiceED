@@ -19,6 +19,7 @@ body.light-theme {
 }
 
 html {
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
 }
 
