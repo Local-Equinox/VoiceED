@@ -1,4 +1,5 @@
 'use client';
+import { Pagination } from '@/components/shared/Pagination';
 import { useEffect, useState } from 'react';
 import { adminService } from '@/services/admin';
 import { superService } from '@/services/super';
@@ -106,25 +107,15 @@ export default function ReportWorkloads({
               </tbody>
             </table>
           </div>
-          <div className={styles.pagination}>
-            <button
-              className="btn btn--secondary btn--sm"
-              disabled={page === 1}
-              onClick={() => setPage((value) => value - 1)}
-            >
-              Previous workloads
-            </button>
-            <span>
-              Page {page} of {visible.total_pages}
-            </span>
-            <button
-              className="btn btn--secondary btn--sm"
-              disabled={page >= visible.total_pages}
-              onClick={() => setPage((value) => value + 1)}
-            >
-              Next workloads
-            </button>
-          </div>
+          <Pagination
+            label="Administrator workload pages"
+            previousDisabled={page === 1}
+            nextDisabled={page >= visible.total_pages}
+            onPrevious={() => setPage(value => value - 1)}
+            onNext={() => setPage(value => value + 1)}
+          >
+            Page {page} of {visible.total_pages}
+          </Pagination>
         </>
       ) : (
         <div className={styles.stats}>

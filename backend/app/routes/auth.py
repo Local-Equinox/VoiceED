@@ -99,7 +99,7 @@ async def get_current_active_user(
 ) -> Profile:
     """Get current active user."""
     if not current_user.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
+        raise HTTPException(status_code=403, detail="Inactive user")
     return current_user
 
 
@@ -155,7 +155,7 @@ async def login(
         supabase_user = await auth_service.sign_in(email, form_data.password)
     except AuthApiError as exc:
         if exc.status == 429:
-            raise HTTPException(status_code=429, detail="Too many login attempts") from None
+            raise HTTPException(429, "Too many login attempts", headers={"Retry-After": "60"}) from None
         if exc.status >= 500:
             logger.warning("Authentication provider returned HTTP %s", exc.status)
             raise HTTPException(status_code=502, detail="Authentication unavailable") from None

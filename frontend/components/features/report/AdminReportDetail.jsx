@@ -3,6 +3,7 @@
 
 'use client';
 
+import { ArrowButton } from '@/components/shared/Pagination';
 import { useEffect, useRef, useState } from 'react';
 import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import NotificationToasts from '@/components/shared/NotificationToasts';
@@ -329,7 +330,7 @@ export function AdminReportDetail({
 
       {/* Description */}
       <div className="admin-report-section">
-        <h3>Description</h3>
+        <h3>Incident details</h3>
         <div className={styles.incidentMeta}>
           <span>
             <i className="fas fa-map-marker-alt" aria-hidden="true" />{' '}
@@ -342,7 +343,10 @@ export function AdminReportDetail({
               : 'Incident date not specified'}
           </span>
         </div>
-        <div className="report-description">{report.description}</div>
+        <div className={styles.reviewGroup}>
+          <h3>Description</h3>
+          <div className="report-description">{report.description}</div>
+        </div>
 
         {/* Attachments */}
         {report.attachments && report.attachments.length > 0 && (
@@ -496,22 +500,8 @@ export function AdminReportDetail({
           <div className={styles.previewToolbar}>
             {attachments.length > 1 && (
               <>
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  aria-label="Previous attachment"
-                  onClick={() => movePreview(-1)}
-                >
-                  ← Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  aria-label="Next attachment"
-                  onClick={() => movePreview(1)}
-                >
-                  Next →
-                </button>
+                <ArrowButton direction="previous" label="Previous attachment" onClick={() => movePreview(-1)} />
+                <ArrowButton direction="next" label="Next attachment" onClick={() => movePreview(1)} />
               </>
             )}
             <a

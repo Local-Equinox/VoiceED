@@ -47,9 +47,17 @@ export function ReportSubmission() {
   };
   const selectFiles=event=>{
     const selected=Array.from(event.target.files||[]);
-    const invalid=selected.map(evidenceError).find(Boolean);
-    if(invalid)setError(invalid);
-    else {setFiles(previous=>[...previous,...selected.filter(file=>!previous.some(old=>old.name===file.name&&old.size===file.size&&old.lastModified===file.lastModified))]);setError('');}
+    const next = [...files, ...selected.filter(file => !files.some(old =>
+      old.name === file.name && old.size === file.size && old.lastModified === file.lastModified
+    ))];
+    const invalid = next.map(evidenceError).find(Boolean);
+    if (invalid) setError(invalid);
+    else if (next.length > 10 || next.reduce((total, file) => total + file.size, 0) > 50 * 1024 * 1024) {
+      setError('Choose up to 10 attachments totaling 50 MB or less.');
+    } else {
+      setFiles(next);
+      setError('');
+    }
     event.target.value='';
   };
   const submit=async()=>{
@@ -98,7 +106,7 @@ export function ReportSubmission() {
             </div>
             <div className="form-group"><label htmlFor="incidentLocation">Location</label><input id="incidentLocation" maxLength={255} value={details.location} onChange={event=>setDetails({...details,location:event.target.value})} /></div>
             <div className="form-group"><label htmlFor="incidentDescription">Description</label><textarea id="incidentDescription" rows={5} required maxLength={50000} value={details.description} onChange={event=>setDetails({...details,description:event.target.value})} /></div>
-            <div className="form-group"><label htmlFor="evidenceUpload">Evidence (optional)</label><input id="evidenceUpload" type="file" multiple accept=".png,.jpg,.jpeg,.pdf" onChange={selectFiles} /><small>PNG, JPG, JPEG or PDF, up to 25 MB per file. Avoid evidence that identifies you if anonymity matters.</small></div>
+            <div className="form-group"><label htmlFor="evidenceUpload">Evidence (optional)</label><input id="evidenceUpload" type="file" multiple accept=".png,.jpg,.jpeg,.pdf" onChange={selectFiles} /><small>PNG, JPG, JPEG or PDF, up to 10 files, 25 MB per file and 50 MB total. Avoid evidence that identifies you if anonymity matters.</small></div>
             <ul className={styles.files}>{files.map((file,index)=><li key={`${file.name}:${index}`}><span>{file.name} ({(file.size/1024/1024).toFixed(2)} MB)</span><button type="button" className={styles.textButton} onClick={()=>setFiles(previous=>previous.filter((_,i)=>i!==index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>
           </>}
           {step===3&&<div className={styles.review}>

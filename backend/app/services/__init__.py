@@ -100,7 +100,7 @@ class SupabaseService:
                     url=f"{url}/auth/v1", headers={"apikey": key}
                 )
             except Exception as e:
-                print(f"[Supabase] Failed to initialize client: {e}")
+                print(f"[Supabase] Failed to initialize client ({type(e).__name__})")
                 self._client = None
                 self._auth_client = None
         else:
@@ -138,35 +138,43 @@ class AuthService:
     def __init__(self):
         self.supabase = supabase_service
 
+    def new_auth_client(self):
+        if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
+            raise ValueError("Supabase Auth not configured")
+        return AsyncGoTrueClient(
+            url=f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1",
+            headers={"apikey": settings.SUPABASE_ANON_KEY},
+            auto_refresh_token=False,
+            persist_session=False,
+        )
+
     async def sign_up(
         self, email: str, password: str, metadata: dict = None
     ) -> SupabaseUser:
         """Register a new user with Supabase Auth."""
-        if not self.supabase.auth:
-            raise ValueError("Supabase Auth not configured")
-
-        response = await self.supabase.auth.sign_up(
-            {"email": email, "password": password, "options": {"data": metadata or {}}}
-        )
-
-        if response.user is None:
-            raise ValueError("Failed to create user")
-
-        return response.user
+        client = self.new_auth_client()
+        try:
+            response = await client.sign_up(
+                {"email": email, "password": password, "options": {"data": metadata or {}}}
+            )
+            if response.user is None:
+                raise ValueError("Failed to create user")
+            return response.user
+        finally:
+            await client.close()
 
     async def sign_in(self, email: str, password: str) -> SupabaseUser:
-        """Sign in a user with Supabase Auth."""
-        if not self.supabase.auth:
-            raise ValueError("Supabase Auth not configured")
-
-        response = await self.supabase.auth.sign_in_with_password(
-            {"email": email, "password": password}
-        )
-
-        if response.user is None:
-            raise ValueError("Invalid credentials")
-
-        return response.user
+        """Authenticate without sharing provider session state across requests."""
+        client = self.new_auth_client()
+        try:
+            response = await client.sign_in_with_password(
+                {"email": email, "password": password}
+            )
+            if response.user is None:
+                raise ValueError("Invalid credentials")
+            return response.user
+        finally:
+            await client.close()
 
     async def sign_out(self, access_token: str) -> bool:
         """Sign out a user."""
@@ -189,14 +197,27 @@ class AuthService:
 
     async def get_user(self, access_token: str) -> Optional[SupabaseUser]:
         """Get user from access token."""
-        if not self.supabase.auth:
-            raise ValueError("Supabase Auth not configured")
+        if not self.supabase.auth or not settings.SUPABASE_URL:
+            return None
 
         try:
+            claims = jwt.get_unverified_claims(access_token)
+            issuer = f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1"
+            audience = claims.get("aud")
+            if claims.get("iss") != issuer or not (
+                audience == "authenticated"
+                or isinstance(audience, list) and "authenticated" in audience
+            ):
+                return None
+            if type(claims.get("exp")) is not int or claims["exp"] <= datetime.now(timezone.utc).timestamp():
+                return None
+            # Supabase validates the signature and session against the configured project.
             response = await self.supabase.auth.get_user(access_token)
-            return response.user
+            if response.user and str(response.user.id) == claims.get("sub"):
+                return response.user
         except Exception:
-            return None
+            pass
+        return None
 
     async def reset_password_email(self, email: str) -> bool:
         """Send password reset email."""
@@ -214,12 +235,7 @@ class AuthService:
 
     async def recover_password(self, token_hash: str, new_password: str):
         # Never mutate a shared server Auth session or accept an arbitrary access token.
-        client = AsyncGoTrueClient(
-            url=f"{settings.SUPABASE_URL}/auth/v1",
-            headers={"apiKey": settings.SUPABASE_ANON_KEY},
-            auto_refresh_token=False,
-            persist_session=False,
-        )
+        client = self.new_auth_client()
         try:
             result = await client.verify_otp(
                 {"token_hash": token_hash, "type": "recovery"}
@@ -308,7 +324,8 @@ class AuthService:
     def decode_token(self, token: str) -> dict:
         try:
             payload = jwt.decode(
-                token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
+                token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM],
+                options={"require_exp": True, "require_sub": True}
             )
             return payload
         except JWTError:
@@ -555,6 +572,18 @@ class FileStorageService:
 
         return True, None
 
+    def validate_evidence(self, filename: str, mime_type: str, content: bytes):
+        valid, error = self.validate_file(filename, mime_type, len(content))
+        if not valid:
+            raise ValueError(error)
+        signatures = {
+            "image/png": content.startswith(b"\x89PNG\r\n\x1a\n"),
+            "image/jpeg": content.startswith(b"\xff\xd8\xff"),
+            "application/pdf": b"%PDF-" in content[:1024],
+        }
+        if not signatures.get(mime_type):
+            raise ValueError("Evidence content does not match its file type")
+
     def generate_stored_filename(self, original_filename: str) -> str:
         """Generate a unique stored filename using UUID."""
         ext = Path(original_filename).suffix.lower()
@@ -582,7 +611,8 @@ class FileStorageService:
             raise ValueError("Storage bucket not available")
 
         # Upload file
-        response = bucket.upload(
+        response = await run_in_threadpool(
+            bucket.upload,
             path=file_path,
             file=file_content,
             file_options={
@@ -596,7 +626,7 @@ class FileStorageService:
         )
 
         if hasattr(response, "error") and response.error:
-            raise ValueError(f"Upload failed: {response.error}")
+            raise RuntimeError("Storage upload failed")
 
         return stored_filename, file_path, file_size
 
@@ -1215,9 +1245,7 @@ class ReportService:
                 raise HTTPException(
                     403, "Use the superadministrator assignment workflow"
                 )
-            if any(
-                key in data for key in ("status", "remarks", "attachment_ids")
-            ) and str(report.assignee_id) != str(current_user.id):
+            if report.assignee_id != current_user.id:
                 raise HTTPException(
                     403, "Only the assigned administrator can update this report"
                 )
@@ -1340,13 +1368,7 @@ class ReportService:
         if not report:
             return None
 
-        # Validate file
-        file_size = len(file_content)
-        is_valid, error = self.file_storage.validate_file(
-            original_filename, mime_type, file_size
-        )
-        if not is_valid:
-            raise ValueError(error)
+        self.file_storage.validate_evidence(original_filename, mime_type, file_content)
 
         # Upload to Supabase Storage
         stored_filename, file_path, saved_size = await self.file_storage.upload_file(
@@ -1534,6 +1556,21 @@ class ShareService:
             )
         if not content or len(content) > 25 * 1024 * 1024:
             raise ValueError("Choose a nonempty file up to 25 MB.")
+        headers = {
+            ".png": b"\x89PNG\r\n\x1a\n",
+            ".jpg": b"\xff\xd8\xff",
+            ".jpeg": b"\xff\xd8\xff",
+            ".doc": b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",
+            ".ppt": b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",
+            ".docx": b"PK\x03\x04",
+            ".pptx": b"PK\x03\x04",
+        }
+        if extension == ".pdf":
+            matches = b"%PDF-" in content[:1024]
+        else:
+            matches = content.startswith(headers[extension])
+        if not matches:
+            raise ValueError("File content does not match the selected file type.")
         if not data["title"].strip() or not data["subject"].strip():
             raise ValueError("Title and subject are required.")
         bucket = supabase_service.get_storage_bucket()

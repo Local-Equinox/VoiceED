@@ -1,3 +1,4 @@
+from pydantic import PositiveFloat, PositiveInt
 # VoiceED Backend Configuration
 # Environment-based settings using Pydantic Settings
 
@@ -23,11 +24,27 @@ class Settings(BaseSettings):
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000"]
 
+    # Shared rate buckets use the same database and secret on every instance.
+    API_RATE_AUTH_PER_MINUTE: PositiveInt = 30
+    API_RATE_TRACKING_PER_MINUTE: PositiveInt = 30
+    API_RATE_UPLOAD_PER_MINUTE: PositiveInt = 10
+    API_RATE_DELIVERY_PER_MINUTE: PositiveInt = 5
+    API_RATE_DOWNLOAD_PER_MINUTE: PositiveInt = 30
+    API_RATE_READ_PER_MINUTE: PositiveInt = 240
+    API_RATE_WRITE_PER_MINUTE: PositiveInt = 90
+    API_MAX_BODY_BYTES: PositiveInt = 1024 * 1024
+    API_MAX_UPLOAD_BYTES: PositiveInt = 51 * 1024 * 1024
+    API_MAX_CONCURRENT_REQUESTS: PositiveInt = 16
+    API_MAX_CONCURRENT_UPLOADS: PositiveInt = 2
+    API_BODY_TIMEOUT_SECONDS: PositiveFloat = 30
+    API_RATE_DB_TIMEOUT_SECONDS: PositiveFloat = 5
+
     # Database - Supabase Session Pooler
     # Format: postgresql://postgres:[PASSWORD]@[HOST]:5432/postgres?pgbouncer=true&connection_limit=1
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/voiceed"
     DATABASE_POOL_SIZE: int = 5
     DATABASE_MAX_OVERFLOW: int = 10
+    DATABASE_TIMEOUT_SECONDS: PositiveFloat = 15
 
     # Supabase Configuration
     SUPABASE_URL: Optional[str] = None

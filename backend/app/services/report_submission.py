@@ -101,24 +101,21 @@ async def submit(
                 422, "Anonymous reports must not include reporter information"
             )
         owner = None
+    if len(files) > 10:
+        raise HTTPException(422, "Select up to 10 attachments")
     prepared = []
     for file in files:
         if not file.filename:
             continue
-        content = await file.read(report_service.file_storage.MAX_FILE_SIZE + 1)
+        try:
+            content = await file.read(report_service.file_storage.MAX_FILE_SIZE + 1)
+        finally:
+            await file.close()
         mime = file.content_type or "application/octet-stream"
-        valid, error = report_service.file_storage.validate_file(
-            file.filename, mime, len(content)
-        )
-        if not valid:
-            raise HTTPException(400, error)
-        signatures = {
-            "image/png": content.startswith(b"\x89PNG\r\n\x1a\n"),
-            "image/jpeg": content.startswith(b"\xff\xd8\xff"),
-            "application/pdf": b"%PDF-" in content[:1024],
-        }
-        if not signatures.get(mime):
-            raise HTTPException(400, "Evidence content does not match its file type")
+        try:
+            report_service.file_storage.validate_evidence(file.filename, mime, content)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
         prepared.append((file.filename, mime, content))
     key_hash = hashlib.sha256(str(key).encode()).hexdigest()
     snapshot = {

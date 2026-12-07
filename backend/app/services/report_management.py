@@ -95,6 +95,17 @@ async def reject(db, identity, reason, responsibility_confirmed, actor):
     return await report_service.get_by_id(db, report.id)
 
 
+async def owner_status_counts(db, identity):
+    rows = (
+        await db.execute(
+            select(Report.status, func.count())
+            .where(Report.user_id == identity)
+            .group_by(Report.status)
+        )
+    ).all()
+    return {status.value: count for status, count in rows}
+
+
 async def workload(db, identity):
     rows = (
         await db.execute(

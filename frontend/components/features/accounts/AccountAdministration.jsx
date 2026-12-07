@@ -1,4 +1,6 @@
 'use client';
+import ReviewFields from '@/components/features/admin/ReviewFields';
+import { Pagination } from '@/components/shared/Pagination';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -104,26 +106,185 @@ export default function AccountAdministration({accountId=null}={}){
       <section aria-label="Account administration"><h2>User and Administrator Management</h2><div className={styles.stats}>{Object.entries(labels).map(([key,label])=><div className="stat-card" key={key}><span className="stat-value">{counts?counts[key]:'—'}</span><span className="stat-label">{label}</span></div>)}</div>
         {error&&<p role="alert">{error}</p>}
 
-        <h3>Manage accounts</h3><div className={styles.tabs}><button type="button" className="btn btn--secondary btn--sm" aria-pressed={!filters.role} onClick={()=>change('role','')}>All accounts</button><button type="button" className="btn btn--secondary btn--sm" aria-pressed={filters.role==='admin'} onClick={()=>change('role','admin')}>Administrators</button><button type="button" className="btn btn--secondary btn--sm" aria-pressed={filters.role==='super_admin'} onClick={()=>change('role','super_admin')}>Superadministrators</button></div><div className={`${styles.filters} ${styles.filterBar}`}><label>Search users<input aria-label="Search users" className="search-input" maxLength={200} value={search} onChange={event=>setSearch(event.target.value)} placeholder="Name, email or school ID"/></label><label>Role<select aria-label="Filter role" value={filters.role} onChange={event=>change('role',event.target.value)}><option value="">All roles</option><option value="student">Student</option><option value="admin">Administrator</option><option value="super_admin">Superadministrator</option></select></label><label>Student verification<select aria-label="Filter verification" value={filters.verified} onChange={event=>change('verified',event.target.value)}><option value="">All statuses</option><option value="true">Verified</option><option value="false">Unverified</option></select></label><label>Account status<select aria-label="Filter activity" value={filters.active} onChange={event=>change('active',event.target.value)}><option value="">All accounts</option><option value="true">Active</option><option value="false">Suspended</option></select></label><label>Sort<select aria-label="Sort accounts" value={filters.sort} onChange={event=>change('sort',event.target.value)}><option value="newest">Newest first</option><option value="name">Display name</option></select></label><div className={styles.filterActions}><button type="button" className="btn btn--primary btn--sm" disabled={saving} onClick={()=>{setError('');setCreateOpen(true);}}>Create User</button><button type="button" className="btn btn--secondary btn--sm" disabled={saving||loading} onClick={()=>{setRevision(value=>value+1);}}>Refresh</button><button type="button" className="btn btn--secondary btn--sm" onClick={()=>{setSearch('');setDebounced('');setFilters({role:'',verified:'',active:'',page:1,sort:'newest'});}}>Clear filters</button></div></div>
+        <h3>Manage accounts</h3>
+        <div className={styles.tabs}>
+          <button type="button" className="btn btn--secondary btn--sm" aria-pressed={!filters.role} onClick={() => change('role', '')}>All accounts</button>
+          <button type="button" className="btn btn--secondary btn--sm" aria-pressed={filters.role === 'admin'} onClick={() => change('role', 'admin')}>Administrators</button>
+          <button type="button" className="btn btn--secondary btn--sm" aria-pressed={filters.role === 'super_admin'} onClick={() => change('role', 'super_admin')}>Superadministrators</button>
+        </div>
+        <div className={styles.filterBar}>
+          <div className={styles.filters}>
+            <label className={styles.wideFilter}>Search users
+              <input className="search-input" maxLength={200} value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, email or school ID" />
+            </label>
+            <label>Role
+              <select aria-label="Filter role" value={filters.role} onChange={event => change('role', event.target.value)}>
+                <option value="">All roles</option>
+                <option value="student">Student</option>
+                <option value="admin">Administrator</option>
+                <option value="super_admin">Superadministrator</option>
+              </select>
+            </label>
+            <label>Student verification
+              <select aria-label="Filter verification" value={filters.verified} onChange={event => change('verified', event.target.value)}>
+                <option value="">All statuses</option>
+                <option value="true">Verified</option>
+                <option value="false">Unverified</option>
+              </select>
+            </label>
+            <label>Account status
+              <select aria-label="Filter activity" value={filters.active} onChange={event => change('active', event.target.value)}>
+                <option value="">All accounts</option>
+                <option value="true">Active</option>
+                <option value="false">Suspended</option>
+              </select>
+            </label>
+            <label>Sort
+              <select aria-label="Sort accounts" value={filters.sort} onChange={event => change('sort', event.target.value)}>
+                <option value="newest">Newest first</option>
+                <option value="name">Display name</option>
+              </select>
+            </label>
+          </div>
+          <div className={styles.filterActions}>
+            <button type="button" className="btn btn--primary btn--sm" disabled={saving} onClick={() => { setError(''); setCreateOpen(true); }}>Create User</button>
+            <button type="button" className="btn btn--secondary btn--sm" disabled={saving || loading} onClick={() => setRevision(value => value + 1)}>Refresh</button>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => {
+              setSearch('');
+              setDebounced('');
+              setFilters({ role: '', verified: '', active: '', page: 1, sort: 'newest' });
+            }}>Clear filters</button>
+          </div>
+        </div>
         {loading?<p role="status">Loading accounts…</p>:users?.items.length===0?<p>No matching accounts.</p>:<div className={styles.collection}>{users?.items.map(user=><article className={styles.record} key={user.id}><h3>{user.full_name||user.username} {user.is_verified&&<span aria-label="Verified student">✓</span>}</h3><p>{user.username} &#183; {roleLabels[user.role]} &#183; <span className={user.is_active?styles.positiveBadge:styles.warningBadge}>{user.is_active?'Active':'Suspended'}</span> &#183; <span className={styles.badge}>{user.is_verified?'Verified student':'Unverified student'}</span></p><a className="btn btn--secondary btn--sm" href={`/profile/${user.id}`}>Review Account</a></article>)}</div>}
-        <div className={styles.pagination}><button type="button" className="btn btn--secondary btn--sm" disabled={loading||filters.page===1} onClick={()=>setFilters(value=>({...value,page:value.page-1}))}>Previous users</button><span>Page {filters.page} · {users?.total??'—'} users</span><button type="button" className="btn btn--secondary btn--sm" disabled={loading||!users?.has_more} onClick={()=>setFilters(value=>({...value,page:value.page+1}))}>Next users</button></div>
+        <Pagination
+          label="Account pages"
+          previousDisabled={loading || filters.page === 1}
+          nextDisabled={loading || !users?.has_more}
+          onPrevious={() => setFilters(value => ({ ...value, page: value.page - 1 }))}
+          onNext={() => setFilters(value => ({ ...value, page: value.page + 1 }))}
+        >
+          Page {filters.page}{users && <> &middot; {users.total} {users.total === 1 ? 'user' : 'users'}</>}
+        </Pagination>
       </section>
       </>}
       {accountId && !selected && !error && <p role="status">Loading account profile...</p>}
       {accountId && error && <p role="alert">{error}</p>}
-      {selected&&<section className="wellness-card" aria-label="Account review"><div className="card-body"><h2>Account Review</h2><p>{selected.email} · Registered {new Date(selected.created_at).toLocaleString()}</p><p>School ID: {selected.school_id||'Not supplied'} · Student verification: {selected.is_verified?'Verified':'Unverified'}</p>
-        <dl className={styles.accountMetadata}>{Object.entries({'Account role':roleLabels[selected.role],'Account status':selected.is_active?'Active':'Suspended','Birthday':selected.birthday?.slice(0,10),'Gender':selected.gender,'Last login':selected.last_login?new Date(selected.last_login).toLocaleString():'Not recorded'}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||'Not supplied'}</dd></div>)}</dl>
-        <form aria-label="Account details" className={styles.removal} onSubmit={update}><fieldset className={styles.accountFields} disabled={saving}><label>Full name<input aria-label="Account full name" required maxLength={255} value={draft.full_name} onChange={event=>setDraft({...draft,full_name:event.target.value})}/></label><label>Display name<input aria-label="Account display name" required maxLength={50} value={draft.username} onChange={event=>setDraft({...draft,username:event.target.value})}/></label><label>School ID number<input required aria-label="Account school ID" maxLength={50} value={draft.school_id} onChange={event=>setDraft({...draft,school_id:event.target.value})}/></label><label>Role<select aria-label="Account role" value={draft.role} onChange={event=>setDraft({...draft,role:event.target.value})}><option value="student">Student</option><option value="admin">Administrator</option><option value="super_admin">Superadministrator</option></select></label><label>Reason for account change<textarea aria-label="Account change reason" required maxLength={2000} value={reason} onChange={event=>setReason(event.target.value)}/></label><div className="voiceed-actions"><button type="submit" className="btn btn--primary" disabled={!reason.trim()}>Save account changes</button></div><div className="voiceed-actions voiceed-actions--separated"><button type="button" className={`btn ${selected.is_active?'btn--danger':'btn--success'}`} disabled={!reason.trim()||selected.id===currentUser.id} onClick={status}>{selected.is_active?'Deactivate account':'Restore account'}</button></div></fieldset></form>
-        <form aria-label="Student verification" className={styles.removal} onSubmit={verify}><h3>Student Verification</h3><label>Verification notes<textarea aria-label="Verification notes" required maxLength={5000} disabled={saving} value={notes} onChange={event=>setNotes(event.target.value)}/></label>{!selected.is_verified&&<label className={styles.checkLabel}><input type="checkbox" checked={reviewed} disabled={saving} onChange={event=>setReviewed(event.target.checked)}/> Institutional review completed.</label>}<div className="voiceed-actions"><button type="submit" className={`btn ${selected.is_verified?'btn--warning':'btn--success'}`} disabled={saving||!notes.trim()||(!selected.is_verified&&!reviewed)}>{selected.is_verified?'Mark unverified':'Mark verified'}</button></div></form>
-        {selected.verification_history?.map((entry,index)=><p key={index}>{entry.status} · {entry.reviewer} · {new Date(entry.created_at).toLocaleString()} — {entry.notes}</p>)}
-        <a className="btn btn--secondary btn--sm" href={`/super-admin?actor=${selected.id}`}>Review account activity</a>
-      </div></section>}
+      {selected && (
+        <section className="wellness-card" aria-labelledby="account-review-title">
+          <div className="card-body">
+            <h2 id="account-review-title">Account Review</h2>
+            <div className={styles.reviewColumns}>
+              <div>
+                <h3>Identity</h3>
+                <ReviewFields fields={{
+                  Email: selected.email,
+                  'School ID': selected.school_id,
+                  Birthday: selected.birthday?.slice(0, 10),
+                  Gender: selected.gender,
+                }} />
+              </div>
+              <div>
+                <h3>Access and activity</h3>
+                <ReviewFields fields={{
+                  Role: roleLabels[selected.role],
+                  'Account status': selected.is_active ? 'Active' : 'Suspended',
+                  'Student verification': selected.is_verified ? 'Verified' : 'Unverified',
+                  Registered: new Date(selected.created_at).toLocaleString(),
+                  'Last login': selected.last_login ? new Date(selected.last_login).toLocaleString() : 'Not recorded',
+                }} />
+              </div>
+            </div>
+
+            <div className={styles.reviewGroup}>
+              <h3>Edit account</h3>
+              <form aria-label="Account details" onSubmit={update}>
+                <fieldset className={styles.accountFields} disabled={saving}>
+                  <label>Full name
+                    <input aria-label="Account full name" required maxLength={255} value={draft.full_name} onChange={event => setDraft({ ...draft, full_name: event.target.value })} />
+                  </label>
+                  <label>Display name
+                    <input aria-label="Account display name" required maxLength={50} value={draft.username} onChange={event => setDraft({ ...draft, username: event.target.value })} />
+                  </label>
+                  <label>School ID number
+                    <input aria-label="Account school ID" required maxLength={50} value={draft.school_id} onChange={event => setDraft({ ...draft, school_id: event.target.value })} />
+                  </label>
+                  <label>Role
+                    <select aria-label="Account role" value={draft.role} onChange={event => setDraft({ ...draft, role: event.target.value })}>
+                      <option value="student">Student</option>
+                      <option value="admin">Administrator</option>
+                      <option value="super_admin">Superadministrator</option>
+                    </select>
+                  </label>
+                  <label className={styles.accountReason}>Reason for account change
+                    <textarea aria-label="Account change reason" required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} />
+                  </label>
+                  <div className={styles.accountActions}>
+                    <button type="button" className={`btn ${selected.is_active ? 'btn--danger' : 'btn--success'}`} disabled={!reason.trim() || selected.id === currentUser.id} onClick={status}>
+                      {selected.is_active ? 'Deactivate account' : 'Restore account'}
+                    </button>
+                    <button type="submit" className="btn btn--primary" disabled={!reason.trim()}>Save account changes</button>
+                  </div>
+                </fieldset>
+              </form>
+            </div>
+
+            <div className={styles.reviewGroup}>
+              <h3>Student Verification</h3>
+              <form aria-label="Student verification" className={styles.removal} onSubmit={verify}>
+                <label>Verification notes
+                  <textarea required maxLength={5000} disabled={saving} value={notes} onChange={event => setNotes(event.target.value)} />
+                </label>
+                {!selected.is_verified && (
+                  <label className={styles.checkLabel}>
+                    <input type="checkbox" checked={reviewed} disabled={saving} onChange={event => setReviewed(event.target.checked)} />
+                    Institutional review completed.
+                  </label>
+                )}
+                <div className="voiceed-actions">
+                  <button type="submit" className={`btn ${selected.is_verified ? 'btn--warning' : 'btn--success'}`} disabled={saving || !notes.trim() || (!selected.is_verified && !reviewed)}>
+                    {selected.is_verified ? 'Mark unverified' : 'Mark verified'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div className={styles.reviewGroup}>
+              <h3>Account Activity</h3>
+              {selected.verification_history?.length > 0 && (
+                <div className={styles.reviewHistory}>
+                  {selected.verification_history.map((entry, index) => (
+                    <article key={index}>
+                      <ReviewFields fields={{
+                        'Verification status': entry.status,
+                        Reviewer: entry.reviewer,
+                        Date: new Date(entry.created_at).toLocaleString(),
+                      }} />
+                      {entry.notes && <p>{entry.notes}</p>}
+                    </article>
+                  ))}
+                </div>
+              )}
+              <a className="btn btn--secondary btn--sm" href={`/super-admin?actor=${selected.id}`}>Review account activity</a>
+            </div>
+          </div>
+        </section>
+      )}
       {!accountId && <>
-      <section aria-label="Administrator activity"><h2>Administrator Activity</h2><nav className={styles.tabs} aria-label="Administrator activity views"><a className="btn btn--secondary btn--sm" href={`/super-admin?activity=account${actor?`&actor=${actor}`:''}`} aria-current={activityMode==='account'?'page':undefined}>Account actions</a><a className="btn btn--secondary btn--sm" href={`/super-admin?activity=moderation${actor?`&actor=${actor}`:''}`} aria-current={activityMode==='moderation'?'page':undefined}>Content moderation actions</a>{actor&&<a className="btn btn--secondary btn--sm" href={`/super-admin?activity=${activityMode}`}>Show all administrators</a>}</nav>
+      <section className={styles.activitySection} aria-label="Administrator activity"><h2>Administrator Activity</h2><nav className={styles.tabs} aria-label="Administrator activity views"><a className="btn btn--secondary btn--sm" href={`/super-admin?activity=account${actor?`&actor=${actor}`:''}`} aria-current={activityMode==='account'?'page':undefined}>Account actions</a><a className="btn btn--secondary btn--sm" href={`/super-admin?activity=moderation${actor?`&actor=${actor}`:''}`} aria-current={activityMode==='moderation'?'page':undefined}>Content moderation actions</a>{actor&&<a className="btn btn--secondary btn--sm" href={`/super-admin?activity=${activityMode}`}>Show all administrators</a>}</nav>
         {events?.items.map(action=><article className={styles.activityRecord} key={action.id}><h3>{action.action||action.content_type} · {action.status||'removed'}</h3><p>{action.actor||action.administrator} · {new Date(action.created_at).toLocaleString()}</p>{action.reason&&<p>{action.reason}</p>}{action.payload&&<p>{JSON.stringify(action.payload)}</p>}
           {action.action!=='invite'&&action.status&&action.status!=='applied'&&<button type="button" className="btn btn--warning btn--sm" disabled={saving} onClick={()=>retry(action)}>Retry Auth synchronization</button>}
           {action.action==='invite'&&action.status!=='applied'&&<form aria-label="Recover invitation" onSubmit={event=>recover(event,action)}><label>Supabase user ID<input required value={recoverId} onChange={event=>setRecoverId(event.target.value)}/></label><label>Replacement display name (optional)<input maxLength={50} value={recoverName} onChange={event=>setRecoverName(event.target.value)}/></label><button type="submit" className="btn btn--primary" disabled={saving}>Recover invitation</button></form>}
-        </article>)}<div className={styles.pagination}><button type="button" className="btn btn--secondary btn--sm" disabled={activityPage===1} onClick={()=>setActivityPage(value=>value-1)}>Previous actions</button><span>Page {activityPage}</span><button type="button" className="btn btn--secondary btn--sm" disabled={!events?.has_more} onClick={()=>setActivityPage(value=>value+1)}>Next actions</button></div>
+        </article>)}
+        <Pagination
+          label="Administrator activity pages"
+          previousDisabled={activityPage === 1}
+          nextDisabled={!events?.has_more}
+          onPrevious={() => setActivityPage(value => value - 1)}
+          onNext={() => setActivityPage(value => value + 1)}
+        >
+          Page {activityPage}
+        </Pagination>
       </section>
       </>}
     </>}

@@ -108,6 +108,8 @@
   display: grid;
   gap: var(--space-xs);
   margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-glow);
   color: var(--text-secondary);
 }
 

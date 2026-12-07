@@ -181,7 +181,7 @@ async def download_shared_material(
 async def upload_material(
     title: str = Form(..., min_length=1, max_length=200),
     subject: str = Form(..., min_length=1, max_length=100),
-    description: Optional[str] = Form(None),
+    description: Optional[str] = Form(None, max_length=10000),
     file: UploadFile = File(...),
     is_anonymous: bool = Form(False),
     db: AsyncSession = Depends(get_db),

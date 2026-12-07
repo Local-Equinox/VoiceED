@@ -10,16 +10,18 @@ from fastapi import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional, List
+from pydantic import BaseModel
 import uuid
 
 from app.database import get_db
+from app.schemas.accounts import AccountUpdate
+from app.services import accounts
 from app.services import report_service, profile_service
 from app.schemas import (
     ReportPublicResponse,
     TrackingCodeRequest,
     TrackingCodeResponse,
     AdminStatsResponse,
-    AdminUserUpdate,
     UserResponse,
     UserListResponse,
     PaginationParams,
@@ -109,12 +111,12 @@ async def admin_list_users(
 
 @router.get("/admin/users/{user_id}", response_model=UserResponse, tags=["admin"])
 async def admin_get_user(
-    user_id: str,
+    user_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     current_user: Profile = Depends(get_current_super_admin_user),
 ):
     """Get a specific user (super admin only)."""
-    user = await profile_service.get_by_id(db, uuid.UUID(user_id))
+    user = await profile_service.get_by_id(db, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return UserResponse(
@@ -136,61 +138,22 @@ async def admin_get_user(
     )
 
 
-@router.patch("/admin/users/{user_id}", response_model=UserResponse, tags=["admin"])
+@router.patch("/admin/users/{user_id}", response_model=UserResponse)
 async def admin_update_user(
-    user_id: str,
-    update: AdminUserUpdate,
+    user_id: uuid.UUID,
+    data: AccountUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: Profile = Depends(get_current_super_admin_user),
 ):
-    """Update user role or status (super admin only)."""
-    update_data = update.model_dump(exclude_unset=True)
-
-    # Prevent self-demotion
-    if str(user_id) == str(current_user.id) and "role" in update_data:
-        if update_data["role"] != UserRole.SUPER_ADMIN:
-            raise HTTPException(
-                status_code=400, detail="Cannot change your own super admin role"
-            )
-
-    user = await profile_service.update(db, uuid.UUID(user_id), update_data)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return UserResponse(
-        id=str(user.id),
-        username=user.username,
-        email=user.email,
-        full_name=user.full_name,
-        role=user.role,
-        is_active=user.is_active,
-        is_verified=bool(user.is_verified),
-        theme=user.theme,
-        gender=user.gender,
-        birthday=user.birthday,
-        school_id=user.school_id,
-        avatar_url=user.avatar_url,
-        created_at=user.created_at,
-        updated_at=user.updated_at,
-        last_login=user.last_login,
-    )
+    return await accounts.update_account(db, user_id, data, current_user)
 
 
-@router.delete("/admin/users/{user_id}", tags=["admin"])
+@router.delete("/admin/users/{user_id}")
 async def admin_delete_user(
-    user_id: str,
-    db: AsyncSession = Depends(get_db),
+    user_id: uuid.UUID,
     current_user: Profile = Depends(get_current_super_admin_user),
 ):
-    """Delete a user (super admin only)."""
-    # Prevent self-deletion
-    if str(user_id) == str(current_user.id):
-        raise HTTPException(status_code=400, detail="Cannot delete your own account")
-
-    success = await profile_service.delete(db, uuid.UUID(user_id))
-    if not success:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    return {"message": "User deleted successfully"}
+    raise HTTPException(409, "Deactivate accounts through the superadministrator status workflow")
 
 
 # ============================================================================
@@ -216,26 +179,23 @@ async def admin_get_stats(
 async def admin_list_reports_simple(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
-    status: Optional[str] = Query(None),
-    category: Optional[str] = Query(None),
+    status: Optional[ReportStatus] = Query(None),
+    category: Optional[ReportCategory] = Query(None),
     is_anonymous: Optional[bool] = Query(None),
-    assignee_id: Optional[str] = Query(None),
+    assignee_id: Optional[uuid.UUID] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: Profile = Depends(get_current_admin_user),
 ):
     """List all reports for admin dashboard (simplified response)."""
-    parsed_status = ReportStatus(status) if status else None
-    parsed_category = ReportCategory(category) if category else None
-    parsed_assignee_id = uuid.UUID(assignee_id) if assignee_id else None
 
     reports, total = await report_service.list_reports(
         db,
         page,
         limit,
-        parsed_status,
-        parsed_category,
+        status,
+        category,
         is_anonymous,
-        parsed_assignee_id,
+        assignee_id,
     )
     return reports
 
@@ -354,7 +314,15 @@ async def admin_update_report_status(
 # ============================================================================
 
 
-@router.get("/admin/assignees", response_model=List[UserResponse], tags=["admin"])
+class AssigneeOption(BaseModel):
+    id: uuid.UUID
+    username: str
+    full_name: str | None
+    role: UserRole
+    is_active: bool
+
+
+@router.get("/admin/assignees", response_model=List[AssigneeOption], tags=["admin"])
 async def get_available_assignees(
     db: AsyncSession = Depends(get_db),
     current_user: Profile = Depends(get_current_admin_user),
@@ -368,24 +336,13 @@ async def get_available_assignees(
         db, page=1, limit=100, role=UserRoleModel.SUPER_ADMIN, is_active=True
     )
 
-    all_assignees = users + super_admins
     return [
-        UserResponse(
-            id=str(u.id),
-            username=u.username,
-            email=u.email,
-            full_name=u.full_name,
-            role=u.role,
-            is_active=u.is_active,
-            is_verified=bool(u.is_verified),
-            theme=u.theme,
-            gender=u.gender,
-            birthday=u.birthday,
-            school_id=u.school_id,
-            avatar_url=u.avatar_url,
-            created_at=u.created_at,
-            updated_at=u.updated_at,
-            last_login=u.last_login,
+        AssigneeOption(
+            id=user.id,
+            username=user.username,
+            full_name=user.full_name,
+            role=user.role,
+            is_active=user.is_active,
         )
-        for u in all_assignees
+        for user in users + super_admins
     ]

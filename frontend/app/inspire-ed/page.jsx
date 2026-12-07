@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowButton, Pagination } from '@/components/shared/Pagination';
 import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
@@ -326,9 +327,7 @@ function InspireEDContent() {
                       {selectedQuote && <p>Shared by {selectedQuote.author}{selectedQuote.author_verified && <span aria-label="Verified student"> ✓</span>}</p>}
                     </div>
                     <div className="quote-actions">
-                      <button className="quote-btn" onClick={handleQuotePrev}>
-                        <i className="fas fa-chevron-left"></i> Previous
-                      </button>
+                      <ArrowButton direction="previous" label="Previous quote" onClick={handleQuotePrev} />
                       <button className="quote-btn" onClick={handleQuoteCopy}>
                         <i className="fas fa-copy"></i> Copy Quote
                       </button>
@@ -338,9 +337,7 @@ function InspireEDContent() {
                           <i className="fas fa-trash"></i> Delete Quote
                         </button>
                       )}
-                      <button className="quote-btn" onClick={handleQuoteNext}>
-                        Next <i className="fas fa-chevron-right"></i>
-                      </button>
+                      <ArrowButton direction="next" label="Next quote" onClick={handleQuoteNext} />
                     </div>
                     <div className="quote-interactions">
                       <button className={`interaction-btn heart-btn ${selectedQuote?.userLiked ? 'active' : ''}`} disabled={busy || !selectedQuote} aria-pressed={Boolean(selectedQuote?.userLiked)} onClick={handleQuoteHeart}>
@@ -454,7 +451,17 @@ function InspireEDContent() {
                   </div>
                 </div>
               </div>
-              {!directId && <div className="inspire-pagination" aria-label="Post pages"><button type="button" className="quote-btn" disabled={loading || page === 1} onClick={() => setPage(value => value - 1)}>Previous page</button><span>Page {page} · {total} posts</span><button type="button" className="quote-btn" disabled={loading || !hasMore} onClick={() => setPage(value => value + 1)}>Next page</button></div>}
+              {!directId && (
+                <Pagination
+                  label="Post pages"
+                  previousDisabled={loading || page === 1}
+                  nextDisabled={loading || !hasMore}
+                  onPrevious={() => setPage(value => value - 1)}
+                  onNext={() => setPage(value => value + 1)}
+                >
+                  Page {page} &middot; {total} {total === 1 ? 'post' : 'posts'}
+                </Pagination>
+              )}
             </div>
           </div>
         </div>
@@ -465,7 +472,15 @@ function InspireEDContent() {
         {commentError && <p role="alert">{commentError} <button type="button" onClick={() => openComments(commentTarget, commentPage)}>Retry</button></p>}
         {error && <p role="alert">{error}</p>}
         {commentLoading ? <p role="status">Loading comments…</p> : <div className="comments-list">{comments.length === 0 ? <p>No comments yet.</p> : comments.map(comment => <div className="comment" key={comment.id}><strong>{comment.author}{comment.author_verified && <span aria-label="Verified student" title="Verified student"> ✓</span>}</strong><p>{comment.content}</p><time>{new Date(comment.created_at).toLocaleString()}</time>{comment.can_delete && <button type="button" className="post-interaction-btn" disabled={busy} onClick={() => deleteComment(comment)}>Delete comment</button>}</div>)}</div>}
-        <div className="inspire-pagination"><button type="button" disabled={commentLoading || busy || commentPage === 1} onClick={() => openComments(commentTarget, commentPage - 1)}>Previous</button><span>Page {commentPage}</span><button type="button" disabled={commentLoading || busy || !commentMore} onClick={() => openComments(commentTarget, commentPage + 1)}>Next</button></div>
+        <Pagination
+          label="Comment pages"
+          previousDisabled={commentLoading || busy || commentPage === 1}
+          nextDisabled={commentLoading || busy || !commentMore}
+          onPrevious={() => openComments(commentTarget, commentPage - 1)}
+          onNext={() => openComments(commentTarget, commentPage + 1)}
+        >
+          Page {commentPage}
+        </Pagination>
         <form className="add-comment-form" onSubmit={event => { event.preventDefault(); addComment(); }}><label htmlFor="comment-text">Your comment</label><textarea id="comment-text" required maxLength={5000} disabled={busy} value={commentText} onChange={event => setCommentText(event.target.value)} /><button className="submit-btn" disabled={busy || commentLoading || !commentText.trim()}>Post Comment</button></form>
         {!isLoggedIn && <p><button type="button" className="post-interaction-btn" onClick={() => setLoginRequiredOpen(true)}>Log in to comment</button></p>}
       </InspireDialog>}

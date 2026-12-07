@@ -76,3 +76,5 @@ tests/*
 !tests/test_integration_flow.py
 !tests/live_service_client.cjs
 !tests/admin_browser_check.py
+
+!tests/test_api_security.py
