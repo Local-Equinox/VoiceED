@@ -17,6 +17,7 @@ from app.models import (
     WellnessGoalProgress,
 )
 from app.routes.auth import get_current_active_user
+from app.services.report_management import owner_status_counts
 
 router = APIRouter()
 
@@ -100,14 +101,7 @@ async def summary(
             WellnessGoal.archived_at.is_(None),
         )
     )
-    statuses = (
-        await db.execute(
-            select(Report.status, func.count())
-            .where(Report.user_id == user.id)
-            .group_by(Report.status)
-        )
-    ).all()
-    reports = {status.value: total for status, total in statuses}
+    reports = await owner_status_counts(db, user.id)
     # Fetch only IDs, labels and real timestamps; sort/limit across sources in SQL.
     queries = []
     for model, action in [

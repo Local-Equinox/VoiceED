@@ -15,6 +15,11 @@ engine = create_async_engine(
     hide_parameters=True,
     pool_size=settings.DATABASE_POOL_SIZE,
     max_overflow=settings.DATABASE_MAX_OVERFLOW,
+    pool_timeout=settings.DATABASE_TIMEOUT_SECONDS,
+    connect_args={
+        "timeout": settings.DATABASE_TIMEOUT_SECONDS,
+        "command_timeout": settings.DATABASE_TIMEOUT_SECONDS,
+    } if settings.DATABASE_URL.startswith("postgresql+asyncpg:") else {},
     future=True,
 )
 

@@ -256,6 +256,10 @@ class ReportListResponse(BaseModel):
     total_pages: int
 
 
+class MyReportListResponse(ReportListResponse):
+    status_counts: dict[ReportStatus, int]
+
+
 class PublicEvidence(BaseModel):
     id: str
     mime_type: str

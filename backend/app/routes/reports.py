@@ -26,6 +26,7 @@ from app.schemas import (
     ReportResponse,
     ReportSubmissionResponse,
     ReportListResponse,
+    MyReportListResponse,
     ReportPublicResponse,
     ReportStatusUpdate,
     ReportAssignment,
@@ -223,7 +224,7 @@ async def track_report(
 # ============================================================================
 
 
-@router.get("/my", response_model=ReportListResponse)
+@router.get("/my", response_model=MyReportListResponse)
 async def get_my_reports(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
@@ -237,8 +238,15 @@ async def get_my_reports(
     )
     total_pages = (total + limit - 1) // limit
 
-    return ReportListResponse(
-        items=reports, total=total, page=page, limit=limit, total_pages=total_pages
+    from app.services.report_management import owner_status_counts
+
+    return MyReportListResponse(
+        items=reports,
+        total=total,
+        page=page,
+        limit=limit,
+        total_pages=total_pages,
+        status_counts=await owner_status_counts(db, current_user.id),
     )
 
 
@@ -420,10 +428,6 @@ async def admin_update_report(
 ):
     """Update report details (admin only)."""
     update_data = update.model_dump(exclude_unset=True)
-    # Convert assignee_id string to UUID if present
-    if "assignee_id" in update_data and update_data["assignee_id"]:
-        update_data["assignee_id"] = uuid.UUID(update_data["assignee_id"])
-
     report = await report_service.update_report(
         db, report_id, update_data, current_user=current_user
     )
@@ -450,10 +454,15 @@ async def upload_attachments(
         raise HTTPException(status_code=404, detail="Report not found")
 
     # Check permissions
-    if report.user_id != current_user.id and not current_user.is_admin:
+    if report.user_id != current_user.id and not (
+        current_user.is_admin and report.assignee_id == current_user.id
+    ):
         raise HTTPException(
             status_code=403, detail="Not authorized to upload attachments"
         )
+
+    if len(files) > 10:
+        raise HTTPException(422, "Select up to 10 attachments")
 
     uploaded = []
     errors = []
@@ -465,7 +474,10 @@ async def upload_attachments(
             )
             continue
 
-        content = await file.read()
+        try:
+            content = await file.read(report_service.file_storage.MAX_FILE_SIZE + 1)
+        finally:
+            await file.close()
         mime_type = file.content_type or "application/octet-stream"
 
         try:
@@ -525,7 +537,9 @@ async def delete_attachment(
     attachment, report = row
 
     # Check permissions
-    if report.user_id != current_user.id and not current_user.is_admin:
+    if report.user_id != current_user.id and not (
+        current_user.is_admin and report.assignee_id == current_user.id
+    ):
         raise HTTPException(
             status_code=403, detail="Not authorized to delete this attachment"
         )
@@ -578,23 +592,6 @@ async def list_reports_legacy(
     return ReportListResponse(
         items=reports, total=total, page=page, limit=limit, total_pages=total_pages
     )
-
-
-@router.get("/{report_id}", response_model=ReportResponse)
-async def get_report_legacy(
-    report_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: Profile = Depends(get_current_active_user),
-):
-    """Legacy endpoint for getting a report."""
-    report = await report_service.get_by_id(db, report_id)
-    if not report:
-        raise HTTPException(status_code=404, detail="Report not found")
-
-    if report.user_id != current_user.id and not current_user.is_admin:
-        raise HTTPException(status_code=403, detail="Not authorized")
-
-    return report
 
 
 @router.put("/{report_id}", response_model=ReportResponse)
