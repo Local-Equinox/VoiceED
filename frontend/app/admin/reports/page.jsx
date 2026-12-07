@@ -4,8 +4,9 @@
 'use client';
 
 import { Pagination } from '@/components/shared/Pagination';
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname } from 'next/navigation';
+import { REPORT_CATEGORIES } from '@/lib/reportSubmission';
+import { REPORT_STATUSES, REPORT_STATUS_OPTIONS } from '@/lib/reportPresentation';
 import { useState, useEffect, useRef } from 'react';
 import { Navbar, Footer, SettingsModal, UserMenuModal } from '@/components/shared';
 import { ReportCard } from '@/components/features/report';
@@ -38,21 +39,10 @@ export default function AdminReportsPage() {
   const requestSequence = useRef(0);
   const allowed =
     !authLoading && isLoggedIn && ['admin', 'super_admin'].includes(currentUser?.role);
-  useBlockingLoading(allowed && isLoading && !stats);
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get('status');
-    if (
-      [
-        'submitted',
-        'under_review',
-        'assigned',
-        'in_progress',
-        'awaiting_additional_info',
-        'resolved',
-        'closed',
-      ].includes(value)
-    )
+    if (Object.hasOwn(REPORT_STATUSES, value))
       setFilters((previous) => ({ ...previous, status: value, page: 1 }));
   }, []);
   useEffect(() => {
@@ -138,24 +128,12 @@ export default function AdminReportsPage() {
 
   const statusOptions = [
     { value: '', label: 'All Statuses' },
-    { value: 'submitted', label: 'Submitted' },
-    { value: 'under_review', label: 'Under Review' },
-    { value: 'assigned', label: 'Assigned' },
-    { value: 'in_progress', label: 'In Progress' },
-    { value: 'awaiting_additional_info', label: 'Awaiting Additional Info' },
-    { value: 'resolved', label: 'Resolved' },
-    { value: 'closed', label: 'Closed' },
+    ...REPORT_STATUS_OPTIONS,
   ];
 
   const categoryOptions = [
     { value: '', label: 'All Categories' },
-    { value: 'academic', label: 'Academic Concern' },
-    { value: 'harassment', label: 'Harassment or Bullying' },
-    { value: 'safety', label: 'Facility/Safety Hazard' },
-    { value: 'discrimination', label: 'Discrimination' },
-    { value: 'mental_health', label: 'Mental Health Concern' },
-    { value: 'violence', label: 'Violence or Threat' },
-    { value: 'other', label: 'Other' },
+    ...REPORT_CATEGORIES.map(([value, label]) => ({ value, label })),
   ];
 
   const anonymityOptions = [
@@ -253,17 +231,10 @@ export default function AdminReportsPage() {
                 <div className={styles.stats}>
                   {[
                     ['total_reports', 'Total Reports', ''],
-                    ['pending_reports', 'Submitted', 'submitted'],
-                    ['under_review_reports', 'Under Review', 'under_review'],
-                    ['assigned_reports', 'Assigned', 'assigned'],
-                    ['in_progress_reports', 'In Progress', 'in_progress'],
-                    [
-                      'awaiting_additional_info_reports',
-                      'Awaiting Additional Info',
-                      'awaiting_additional_info',
-                    ],
-                    ['resolved_reports', 'Resolved', 'resolved'],
-                    ['closed_reports', 'Closed', 'closed'],
+                    ['pending_reports', REPORT_STATUSES.submitted, 'submitted'],
+                    ...REPORT_STATUS_OPTIONS
+                      .filter(({ value }) => value !== 'submitted')
+                      .map(({ value, label }) => [`${value}_reports`, label, value]),
                   ].map(([key, label, status]) => (
                     <a
                       key={key}

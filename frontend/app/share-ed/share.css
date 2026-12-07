@@ -106,9 +106,49 @@ body main.share-page .wellness-card > .card-body {
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-glow);
 }
-.share-page .filter-container > p {
+.share-page .filter-container > .share-feedback {
   grid-column: 1 / -1;
   margin: 0;
+}
+.share-feedback {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
+  margin-block: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--action-danger) 54%, var(--border-glow));
+  border-inline-start: 3px solid var(--action-danger);
+  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--action-danger) 12%, var(--primary-dark));
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+.share-feedback > i {
+  color: color-mix(in srgb, var(--action-danger) 64%, var(--text-primary));
+}
+.share-feedback > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.share-library-status {
+  padding: 0.85rem;
+  border: 1px solid var(--border-glow);
+  border-radius: var(--control-radius);
+  color: var(--text-secondary);
+}
+.share-library-status > a {
+  color: var(--record-card-accent, var(--accent-cyan));
+}
+.share-preview-dialog.share-preview-dialog {
+  width: min(100%, 900px);
+}
+.share-preview-dialog .preview-container iframe {
+  display: block;
+  width: 100%;
+  height: 60dvh;
+  border: 0;
 }
 .share-page .filter-group {
   min-width: 0;
@@ -137,5 +177,14 @@ body main.share-page .wellness-card > .card-body {
 @media (max-width: 380px) {
   .share-page .filter-container {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .share-feedback {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .share-feedback > button {
+    grid-column: 2;
+    justify-self: start;
   }
 }

@@ -9,14 +9,75 @@ import pytest
 from fastapi import HTTPException
 from gotrue.errors import AuthApiError, AuthRetryableError
 from jose import jwt
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
 
 from app import api_security
 from app.database import get_db
 from app.main import app
-from app.models import Profile, TrackingRateLimit, UserRole
+from app.models import Profile, ReportStatus, SharedMaterial, TrackingRateLimit, UserRole
+from app.routes.share import material_response
 from app.services import accounts, auth_service, profile_service, report_service
+from app.services.share_search import query_materials
+from app.services import report_submission
+
+
+def test_report_identity_requires_only_name_and_contact():
+    assert report_submission.parse_reporter(
+        {"full_name": "Student", "other_contact": "Campus extension 123"}
+    ) == {"full_name": "Student", "other_contact": "Campus extension 123"}
+
+    with pytest.raises(HTTPException) as error:
+        report_submission.parse_reporter({"full_name": "Student"})
+    assert error.value.status_code == 422
+
+    old_request = {
+        "full_name": "Student",
+        "display_name": "Student",
+        "birthday": "2002-01-01",
+        "school_id": "A-123",
+        "email": "student@example.com",
+    }
+    assert report_submission.parse_reporter(old_request) == old_request
+
+
+def test_report_referral_requires_ordered_updates():
+    status = ReportStatus
+    report_service.validate_transition(status.SUBMITTED, status.UNDER_REVIEW, True)
+    report_service.validate_transition(status.UNDER_REVIEW, status.REFERRED, True)
+    report_service.validate_transition(status.REFERRED, status.REFERRAL_ACKNOWLEDGED, True)
+    report_service.validate_transition(
+        status.REFERRAL_ACKNOWLEDGED, status.REFERRAL_COMPLETED, True
+    )
+    for initial, target in (
+        (status.SUBMITTED, status.REFERRED),
+        (status.REFERRED, status.REFERRAL_COMPLETED),
+        (status.RESOLVED, status.REFERRAL_COMPLETED),
+    ):
+        with pytest.raises(HTTPException) as error:
+            report_service.validate_transition(initial, target, True)
+        assert error.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_bare_tracking_code_never_exposes_referral_notes(monkeypatch):
+    monkeypatch.setattr(report_submission, "throttle_tracking", AsyncMock())
+    report = SimpleNamespace(
+        status=ReportStatus.REFERRAL_ACKNOWLEDGED,
+        created_at=datetime.now(timezone.utc),
+        updated_at=None,
+        description="private description",
+        timeline=[{"remarks": "private referral note"}],
+        reporter_details={"other_contact": "private contact"},
+    )
+    monkeypatch.setattr(
+        report_service, "get_by_tracking_code", AsyncMock(return_value=report)
+    )
+    tracking = await report_submission.public_tracking(None, "VED-TEST-CODE", None, None, None)
+    assert tracking.access_required
+    assert tracking.status == "referral_acknowledged"
+    assert tracking.timeline == []
+    assert "private" not in tracking.model_dump_json()
 
 
 @pytest.fixture
@@ -138,6 +199,48 @@ def test_report_evidence_requires_file_signature():
     storage.validate_evidence("example.png", "image/png", b"\x89PNG\r\n\x1a\n")
     with pytest.raises(ValueError, match="Evidence content"):
         storage.validate_evidence("example.png", "image/png", b"invalid fixture")
+
+
+def test_share_list_eagerly_loads_filenames_for_serialization(monkeypatch):
+    engine = create_engine("sqlite://")
+    monkeypatch.setattr(
+        engine.dialect.type_compiler_instance,
+        "visit_UUID",
+        lambda *_args, **_kwargs: "CHAR(32)",
+        raising=False,
+    )
+    try:
+        Profile.__table__.create(engine)
+        SharedMaterial.__table__.create(engine)
+        with Session(engine) as db:
+            owner = Profile(id=uuid.uuid4(), username="fixture", email="fixture@example.com")
+            db.add(owner)
+            for title, filename, anonymous in [
+                ("Named material", "notes.pdf", False),
+                ("Legacy anonymous material", None, True),
+            ]:
+                db.add(SharedMaterial(
+                    title=title,
+                    subject="History",
+                    file_url="https://example.com/materials/notes.pdf",
+                    file_type="application/pdf",
+                    filename=filename,
+                    user=owner,
+                    is_anonymous=anonymous,
+                ))
+            db.commit()
+            db.expunge_all()
+
+            materials = db.scalars(query_materials()).all()
+            assert all("filename" not in inspect(material).unloaded for material in materials)
+            db.expunge_all()
+            responses = {material.title: material_response(material) for material in materials}
+            assert responses["Named material"].filename == "notes.pdf"
+            assert responses["Named material"].uploader_name == "fixture"
+            assert responses["Legacy anonymous material"].filename is None
+            assert responses["Legacy anonymous material"].uploader_name is None
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.asyncio

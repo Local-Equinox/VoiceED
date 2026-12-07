@@ -809,12 +809,20 @@ class EmailService:
         tracking_url: str,
     ) -> str:
         """Generate HTML email template for status updates."""
+        from html import escape
+
+        report_title = escape(report_title)
+        tracking_url = escape(tracking_url, quote=True)
+        remarks = escape(remarks) if remarks else None
         status_labels = {
-            ReportStatus.SUBMITTED: "Submitted",
-            ReportStatus.UNDER_REVIEW: "Under Review",
+            ReportStatus.SUBMITTED: "Received",
+            ReportStatus.UNDER_REVIEW: "For Initial Screening",
             ReportStatus.ASSIGNED: "Assigned",
             ReportStatus.IN_PROGRESS: "In Progress",
-            ReportStatus.AWAITING_ADDITIONAL_INFO: "Awaiting Additional Information",
+            ReportStatus.AWAITING_ADDITIONAL_INFO: "Further Coordination Needed",
+            ReportStatus.REFERRED: "Referred",
+            ReportStatus.REFERRAL_ACKNOWLEDGED: "Acknowledged by Receiving Office",
+            ReportStatus.REFERRAL_COMPLETED: "Referral Completed",
             ReportStatus.RESOLVED: "Resolved",
             ReportStatus.CLOSED: "Closed",
         }
@@ -993,21 +1001,34 @@ class ReportService:
             ReportStatus.SUBMITTED: {ReportStatus.UNDER_REVIEW},
             ReportStatus.UNDER_REVIEW: {
                 ReportStatus.ASSIGNED,
+                ReportStatus.REFERRED,
                 ReportStatus.AWAITING_ADDITIONAL_INFO,
                 ReportStatus.CLOSED,
             },
             ReportStatus.ASSIGNED: {
+                ReportStatus.UNDER_REVIEW,
                 ReportStatus.IN_PROGRESS,
                 ReportStatus.AWAITING_ADDITIONAL_INFO,
             },
             ReportStatus.IN_PROGRESS: {
+                ReportStatus.REFERRED,
                 ReportStatus.RESOLVED,
                 ReportStatus.AWAITING_ADDITIONAL_INFO,
             },
             ReportStatus.AWAITING_ADDITIONAL_INFO: {
                 ReportStatus.UNDER_REVIEW,
                 ReportStatus.IN_PROGRESS,
+                ReportStatus.REFERRED,
             },
+            ReportStatus.REFERRED: {
+                ReportStatus.REFERRAL_ACKNOWLEDGED,
+                ReportStatus.AWAITING_ADDITIONAL_INFO,
+            },
+            ReportStatus.REFERRAL_ACKNOWLEDGED: {
+                ReportStatus.REFERRAL_COMPLETED,
+                ReportStatus.AWAITING_ADDITIONAL_INFO,
+            },
+            ReportStatus.REFERRAL_COMPLETED: {ReportStatus.CLOSED},
             ReportStatus.RESOLVED: {ReportStatus.CLOSED},
             ReportStatus.CLOSED: set(),
         }
@@ -1258,7 +1279,7 @@ class ReportService:
                 for key in ("status", "assignee_id", "remarks", "attachment_ids")
             ):
                 raise HTTPException(403, "Administrator access required")
-        remarks = data.get("remarks")
+        remarks = (data.get("remarks") or "").strip() or None
         if remarks and len(remarks.split()) > 250:
             raise HTTPException(422, "Remarks exceed 250 words maximum")
         assignment = data.get("assignee_id", report.assignee_id)
@@ -1273,6 +1294,13 @@ class ReportService:
                 raise HTTPException(422, "Assignee must be an active administrator")
         new_status = ReportStatus(data.get("status", report.status))
         self.validate_transition(report.status, new_status, assignment)
+        changed = new_status != report.status
+        if changed and not remarks and new_status in (
+            ReportStatus.REFERRED,
+            ReportStatus.REFERRAL_ACKNOWLEDGED,
+            ReportStatus.REFERRAL_COMPLETED,
+        ):
+            raise HTTPException(422, "Document the referral update in the remarks")
         ids = list(dict.fromkeys(data.get("attachment_ids") or []))
         if ids:
             attachments = (
@@ -1289,7 +1317,6 @@ class ReportService:
             )
             if set(attachments) != set(ids):
                 raise HTTPException(422, "Attachments must belong to this report")
-        changed = new_status != report.status
         for key in ("title", "description", "category", "location", "incident_date"):
             if key in data:
                 setattr(report, key, data[key])
@@ -1446,6 +1473,9 @@ class ReportService:
             "resolved_reports": counts["resolved"],
             "closed_reports": counts["closed"],
             "awaiting_additional_info_reports": counts["awaiting_additional_info"],
+            "referred_reports": counts["referred"],
+            "referral_acknowledged_reports": counts["referral_acknowledged"],
+            "referral_completed_reports": counts["referral_completed"],
             "anonymous_reports": counts["anonymous"],
             "authenticated_reports": counts["authenticated"],
             "total_users": total_users,

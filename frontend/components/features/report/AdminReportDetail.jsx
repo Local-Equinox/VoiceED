@@ -10,16 +10,13 @@ import NotificationToasts from '@/components/shared/NotificationToasts';
 import { useNotifications } from '@/hooks/useNotifications';
 import styles from '@/app/admin/admin.module.css';
 import { ReportTimeline } from './ReportTimeline';
-import { STATUS_COLORS, CATEGORY_LABELS } from './ReportCard';
+import { CATEGORY_LABELS } from './ReportCard';
+import { REPORT_STATUSES, REPORT_STATUS_COLORS } from '@/lib/reportPresentation';
 
-const STATUS_LABELS = {
-  submitted: 'Submitted',
-  under_review: 'Under Review',
-  assigned: 'Assigned',
-  in_progress: 'In Progress',
-  awaiting_additional_info: 'Awaiting Additional Info',
-  resolved: 'Resolved',
-  closed: 'Closed',
+const REFERRAL_NOTES = {
+  referred: 'Record where and when you forwarded the report.',
+  referral_acknowledged: 'Record when the receiving office confirmed receipt.',
+  referral_completed: 'Record how the referral was completed.',
 };
 
 export function AdminReportDetail({
@@ -59,8 +56,9 @@ export function AdminReportDetail({
     allowed &&
     Boolean(report.assignee_id) &&
     String(report.assignee_id) === String(currentUser?.id);
-  const actionable = !['resolved', 'closed'].includes(report.status);
+  const actionable = !['resolved', 'referral_completed', 'closed'].includes(report.status);
   const busy = isLoading || processing;
+  const referralNote = selectedStatus !== report.status && REFERRAL_NOTES[selectedStatus];
   useEffect(() => {
     setShowStatusModal(false);
     setShowAssignModal(false);
@@ -93,7 +91,7 @@ export function AdminReportDetail({
       setRemarksError('Remarks cannot exceed 250 words');
       return;
     }
-    if (selectedStatus === report.status && !remarks.trim()) return;
+    if ((selectedStatus === report.status || referralNote) && !remarks.trim()) return;
     pending.current = true;
     setProcessing(true);
     setRemarksError('');
@@ -102,7 +100,7 @@ export function AdminReportDetail({
       if (currentContext.current !== context) return;
       setShowStatusModal(false);
       setRemarks('');
-      notify(`Report updated to ${STATUS_LABELS[selectedStatus]}.`);
+      notify(`Report updated to ${REPORT_STATUSES[selectedStatus]}.`);
     } catch (error) {
       if (currentContext.current === context) {
         setRemarksError(error.message || 'Report update failed.');
@@ -183,10 +181,14 @@ export function AdminReportDetail({
   const getNextStatuses = (currentStatus) => {
     const allowed = {
       submitted: ['under_review'],
-      under_review: ['awaiting_additional_info', 'closed'],
-      assigned: ['in_progress', 'awaiting_additional_info'],
-      in_progress: ['resolved', 'awaiting_additional_info'],
+      under_review: ['referred', 'awaiting_additional_info', 'closed'],
+      assigned: ['under_review', 'in_progress', 'awaiting_additional_info'],
+      in_progress: ['referred', 'resolved', 'awaiting_additional_info'],
+      referred: ['referral_acknowledged', 'awaiting_additional_info'],
+      referral_acknowledged: ['referral_completed', 'awaiting_additional_info'],
+      referral_completed: ['closed'],
       awaiting_additional_info: [
+        'referred',
         'under_review',
         ...(report.assignee_id ? ['in_progress'] : []),
       ],
@@ -227,10 +229,10 @@ export function AdminReportDetail({
           <span
             className="admin-status-badge"
             style={{
-              '--report-status-color': STATUS_COLORS[report.status] || '#7f8c8d',
+              '--report-status-color': REPORT_STATUS_COLORS[report.status] || '#7f8c8d',
             }}
           >
-            {STATUS_LABELS[report.status]}
+            {REPORT_STATUSES[report.status]}
           </span>
           {superAdmin && (
             <div className={styles.reportAdminActions}>
@@ -413,6 +415,7 @@ export function AdminReportDetail({
                 'Full name': reporter?.full_name,
                 'Display name': reporter?.display_name,
                 Email: reporter?.email || report.reporter_email,
+                'Other contact': reporter?.other_contact,
                 'School ID': reporter?.school_id,
                 Birthday: reporter?.birthday,
                 'User ID': report.user_id,
@@ -556,7 +559,7 @@ export function AdminReportDetail({
           busy={busy}
           confirmDisabled={
             !responsibilityConfirmed ||
-            (selectedStatus === report.status && !remarks.trim()) ||
+            ((selectedStatus === report.status || referralNote) && !remarks.trim()) ||
             remarks.split(/\s+/).filter(Boolean).length > 250
           }
           error={remarksError}
@@ -574,15 +577,17 @@ export function AdminReportDetail({
               >
                 {nextStatuses.map((status) => (
                   <option key={status} value={status}>
-                    {STATUS_LABELS[status]}
+                    {REPORT_STATUSES[status]}
                   </option>
                 ))}
               </select>
             </label>
             <label htmlFor="remarksInput">
-              Administrator remarks (optional, max 250 words)
+              Administrator remarks ({referralNote ? 'required' : 'optional'}, max 250 words)
               <textarea
                 id="remarksInput"
+                required={Boolean(referralNote)}
+                aria-describedby={referralNote ? "referral-note" : undefined}
                 className="voiceed-control"
                 rows={4}
                 maxLength={50000}
@@ -590,6 +595,7 @@ export function AdminReportDetail({
                 onChange={(event) => setRemarks(event.target.value)}
               />
             </label>
+            {referralNote && <small id="referral-note">{referralNote} Include only details the reporter can see.</small>}
             <small>{remarks.split(/\s+/).filter(Boolean).length} / 250 words</small>
             <label className={styles.responsibility}>
               <input

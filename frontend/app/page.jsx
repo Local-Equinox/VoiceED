@@ -50,8 +50,7 @@ export default function HomePage() {
               </div>
               <h3>ReportED</h3>
               <p className="stat-label">
-                A safe, anonymous space where students submit crime reports, raise
-                safety concerns, and ensure their voices are heard.
+                Report campus concerns anonymously or with contact information and track their status.
               </p>
             </div>
 

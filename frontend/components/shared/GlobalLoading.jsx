@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 
+import { themeLogoSrc, useActiveTheme } from '@/hooks/useActiveTheme';
+
 const LoadingContext = createContext(null);
 const scrollKeys = new Set([
   ' ', 'Spacebar', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
@@ -22,6 +24,7 @@ export function LoadingFallback() {
 
 function LoadingOverlay() {
   const dialog = useRef(null);
+  const theme = useActiveTheme();
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -48,7 +51,7 @@ function LoadingOverlay() {
       aria-label="Loading"
       onCancel={(event) => event.preventDefault()}
     >
-      <img src="/logo%20for%20blue.png" alt="" />
+      <img src={themeLogoSrc(theme)} alt="" />
       <span role="status" className="voiceed-loading-status">Loading…</span>
     </dialog>
   );

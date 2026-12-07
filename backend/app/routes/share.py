@@ -51,7 +51,7 @@ def material_response(material):
         filename=material.filename,
         download_count=material.download_count,
         is_anonymous=material.is_anonymous,
-        uploader_name=None if material.is_anonymous else material.user.username,
+        uploader_name=material.user.username if not material.is_anonymous and material.user else None,
         created_at=material.created_at,
     )
 

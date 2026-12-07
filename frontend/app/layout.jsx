@@ -2,11 +2,16 @@ import '../styles/globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { LoadingProvider } from '@/components/shared/GlobalLoading';
 import { ModalProvider } from '@/components/shared/GlobalModals';
+import { ThemeFavicon } from '@/components/shared/ThemeFavicon';
 
 export const metadata = {
   title: "VoiceED - Where Every Student's Voice Matters",
   description:
     'A student-driven platform that empowers learners to be heard, supported, and inspired.',
+  icons: {
+    icon: '/favicons/favicon-blue.png',
+    apple: '/favicons/apple-icon.png',
+  },
 };
 
 export default function RootLayout({ children }) {
@@ -23,6 +28,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="blue-theme">
+        <ThemeFavicon />
         <LoadingProvider>
           <AuthProvider>
             <ModalProvider>{children}</ModalProvider>

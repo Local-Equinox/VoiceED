@@ -1,34 +1,32 @@
 // Shared form rules; the server independently validates every submitted field.
 export const REPORT_CATEGORIES = [
+  ['facilities', 'Campus Facilities and Maintenance'],
   ['academic', 'Academic Concern'],
-  ['harassment', 'Harassment or Bullying'],
-  ['safety', 'Facility/Safety Hazard'],
+  ['student_services', 'Student Services and Administration'],
+  ['harassment', 'Bullying or Harassment'],
   ['discrimination', 'Discrimination'],
+  ['safety', 'Campus Safety and Security'],
   ['mental_health', 'Mental Health Concern'],
   ['violence', 'Violence or Threat'],
   ['other', 'Other'],
 ];
 export const REPORT_STEPS = [
-  'User Information',
+  'Category and Contact',
   'Report Details',
   'Confirmation',
   'Tracking ID',
 ];
 export const emptyReporter = () => ({
   full_name: '',
-  display_name: '',
-  birthday: '',
-  school_id: '',
   email: '',
+  other_contact: '',
 });
 export const reporterFromProfile = (user) =>
   user
     ? {
-        full_name: user.full_name || '',
-        display_name: user.username || '',
-        birthday: user.birthday?.slice(0, 10) || '',
-        school_id: user.school_id || '',
+        full_name: user.full_name || user.username || '',
         email: user.email || '',
+        other_contact: '',
       }
     : emptyReporter();
 export const localIncidentTime = (now = new Date()) =>
@@ -39,16 +37,11 @@ export function reporterError(reporter, anonymous, contactEmail = '') {
     return contactEmail && !emailValid(contactEmail.trim())
       ? 'Enter a valid optional contact email.'
       : '';
-  if (Object.values(reporter).some((value) => !String(value).trim()))
-    return 'Complete all reporter information before continuing.';
-  if (!emailValid(reporter.email.trim())) return 'Enter a valid email address.';
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(reporter.birthday) ||
-    Number.isNaN(new Date(reporter.birthday).getTime()) ||
-    new Date(reporter.birthday).toISOString().slice(0, 10) !== reporter.birthday ||
-    reporter.birthday > localIncidentTime().slice(0, 10)
-  )
-    return 'Enter a valid birthday that is not in the future.';
+  if (!reporter.full_name.trim()) return 'Enter your name.';
+  if (!reporter.email.trim() && !reporter.other_contact.trim())
+    return 'Enter an email address or another way to contact you.';
+  if (reporter.email.trim() && !emailValid(reporter.email.trim()))
+    return 'Enter a valid email address.';
   return '';
 }
 export function detailsError(details) {
@@ -62,9 +55,27 @@ export function detailsError(details) {
   if ((details.location || '').length > 255)
     return 'Location must be 255 characters or fewer.';
   if (!details.description.trim()) return 'Describe the incident before continuing.';
-  if (details.description.length > 50000)
+  if (reportDescription(details).length > 50000)
     return 'Description must be 50,000 characters or fewer.';
   return '';
+}
+
+export const REPORT_PERSPECTIVES = [
+  'I experienced it',
+  'I witnessed it',
+  'I learned about it from someone else',
+  'Prefer not to say',
+];
+
+export function asksPerspective(category) {
+  return category === 'harassment' || category === 'discrimination';
+}
+
+function reportDescription(details) {
+  const description = details.description.trim();
+  if (asksPerspective(details.category) && REPORT_PERSPECTIVES.includes(details.perspective))
+    return `Reporting perspective: ${details.perspective}\n\n${description}`;
+  return description;
 }
 export function evidenceError(file) {
   const expected = {
@@ -84,7 +95,7 @@ export function reportPayload(reporter, details, anonymous, contactEmail) {
   const payload = {
     title: details.title.trim(),
     category: details.category,
-    description: details.description.trim(),
+    description: reportDescription(details),
     location: details.location.trim() || null,
     incident_date: new Date(details.incident_date).toISOString(),
   };
@@ -92,7 +103,9 @@ export function reportPayload(reporter, details, anonymous, contactEmail) {
     if (contactEmail.trim()) payload.reporter_email = contactEmail.trim();
   } else
     payload.reporter_details = Object.fromEntries(
-      Object.entries(reporter).map(([key, value]) => [key, value.trim()])
+      Object.entries(reporter)
+        .map(([key, value]) => [key, value.trim()])
+        .filter(([, value]) => value)
     );
   return payload;
 }

@@ -42,20 +42,19 @@ export default function Services() {
                 <div className="service-icon">
                   <i className="fas fa-shield-alt"></i>
                 </div>
-                <h3>ReportED - Anonymous Reporting System</h3>
+                <h3>ReportED - Campus Concern Reporting</h3>
               </div>
               <div className="service-details">
                 <p>
-                  A secure space where students can submit crime reports or raise safety
-                  concerns in their school or community, anonymously or openly.
+                  Submit campus concerns for screening and possible referral. Choose whether to include your identity.
                 </p>
                 <div className="service-features">
-                  <div className="feature-item">Confidential submission process</div>
+                  <div className="feature-item">Restricted access to report details</div>
                   <div className="feature-item">
                     Option for anonymity or identified reporting
                   </div>
-                  <div className="feature-item">Forwarding to proper authorities</div>
-                  <div className="feature-item">Track report status securely</div>
+                  <div className="feature-item">Possible referral to a receiving office</div>
+                  <div className="feature-item">Track status with a reference code</div>
                 </div>
               </div>
             </div>

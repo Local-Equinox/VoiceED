@@ -4,11 +4,11 @@
 'use client';
 
 import { Pagination } from '@/components/shared/Pagination';
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import styles from './reports.module.css';
 import Link from 'next/link';
 import { ProtectedRoute } from '@/lib/routeProtection';
 import { usePathname } from 'next/navigation';
+import { REPORT_STATUS_OPTIONS } from '@/lib/reportPresentation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer, SettingsModal, UserMenuModal } from '@/components/shared';
 import { ReportCard } from '@/components/features/report';
@@ -22,7 +22,6 @@ function ReportsContent() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [reports, setReports] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  useBlockingLoading(isLoading);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({
     page: 1,
@@ -77,13 +76,7 @@ function ReportsContent() {
 
   const statusOptions = [
     { value: '', label: 'All Statuses' },
-    { value: 'submitted', label: 'Submitted' },
-    { value: 'under_review', label: 'Under Review' },
-    { value: 'assigned', label: 'Assigned' },
-    { value: 'in_progress', label: 'In Progress' },
-    { value: 'awaiting_additional_info', label: 'Awaiting Additional Info' },
-    { value: 'resolved', label: 'Resolved' },
-    { value: 'closed', label: 'Closed' },
+    ...REPORT_STATUS_OPTIONS,
   ];
 
   if (isLoading) {
@@ -133,7 +126,8 @@ function ReportsContent() {
                 Track and manage all your submitted reports
               </p>
             </div>
-            <div className="dashboard-header-right">
+            <div className="dashboard-header-right voiceed-actions">
+              <Link href="/track" className="btn btn--secondary">Look Up a Report</Link>
               <Link href="/report" className="btn btn--primary">
                 <i className="fas fa-plus"></i> Submit New Report
               </Link>
@@ -154,15 +148,15 @@ function ReportsContent() {
             </div>
             <div className="stat-card info">
               <span className="stat-value">
-                {count('in_progress', 'assigned', 'awaiting_additional_info')}
+                {count('in_progress', 'assigned', 'awaiting_additional_info', 'referred', 'referral_acknowledged')}
               </span>
               <span className="stat-label">In Progress</span>
             </div>
             <div className="stat-card success">
               <span className="stat-value">
-                {count('resolved', 'closed')}
+                {count('resolved', 'closed', 'referral_completed')}
               </span>
-              <span className="stat-label">Resolved</span>
+              <span className="stat-label">Completed or Closed</span>
             </div>
           </div>
 

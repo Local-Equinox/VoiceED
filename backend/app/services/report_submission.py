@@ -13,6 +13,7 @@ from pydantic import (
     Field,
     ValidationError,
     field_validator,
+    model_validator,
 )
 from sqlalchemy import select, update, delete, func, literal, BigInteger
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -26,38 +27,44 @@ from app.settings import settings
 class ReporterInformation(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     full_name: str = Field(min_length=1, max_length=255)
-    display_name: str = Field(min_length=1, max_length=50)
-    birthday: date
-    school_id: str = Field(min_length=1, max_length=50)
-    email: EmailStr
+    email: EmailStr | None = None
+    other_contact: str | None = Field(default=None, min_length=1, max_length=255)
+    # Existing clients and saved submission retries may still send these fields.
+    display_name: str | None = Field(default=None, min_length=1, max_length=50)
+    birthday: date | None = None
+    school_id: str | None = Field(default=None, min_length=1, max_length=50)
 
     @field_validator("birthday")
     @classmethod
     def birthday_in_past(cls, value):
-        if value > datetime.now(timezone.utc).date():
+        if value and value > datetime.now(timezone.utc).date():
             raise ValueError("Birthday cannot be in the future")
         return value
+
+    @model_validator(mode="after")
+    def require_contact(self):
+        if not (self.email or self.other_contact):
+            raise ValueError("Provide an email address or another way to contact you")
+        return self
 
 
 def parse_reporter(raw, profile=None):
     if not raw and profile is not None:
         raw = dict(
-            full_name=profile.full_name,
-            display_name=profile.username,
-            birthday=profile.birthday.date().isoformat() if profile.birthday else None,
-            school_id=profile.school_id,
+            full_name=profile.full_name or profile.username,
             email=profile.email,
         )
     try:
-        return (
-            ReporterInformation.model_validate_json(raw).model_dump(mode="json")
+        reporter = (
+            ReporterInformation.model_validate_json(raw)
             if isinstance(raw, str)
-            else ReporterInformation.model_validate(raw).model_dump(mode="json")
+            else ReporterInformation.model_validate(raw)
         )
+        return reporter.model_dump(mode="json", exclude_none=True)
     except (ValidationError, ValueError, TypeError):
         raise HTTPException(
             422,
-            "Complete valid full name, display name, birthday, school ID and email information",
+            "Enter your name and a valid email address or another way to contact you",
         )
 
 

@@ -39,12 +39,17 @@ class ReportStatus(str, enum.Enum):
     ASSIGNED = "assigned"
     IN_PROGRESS = "in_progress"
     AWAITING_ADDITIONAL_INFO = "awaiting_additional_info"
+    REFERRED = "referred"
+    REFERRAL_ACKNOWLEDGED = "referral_acknowledged"
+    REFERRAL_COMPLETED = "referral_completed"
     RESOLVED = "resolved"
     CLOSED = "closed"
 
 
 class ReportCategory(str, enum.Enum):
     ACADEMIC = "academic"
+    FACILITIES = "facilities"
+    STUDENT_SERVICES = "student_services"
     HARASSMENT = "harassment"
     SAFETY = "safety"
     DISCRIMINATION = "discrimination"
