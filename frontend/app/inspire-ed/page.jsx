@@ -33,8 +33,7 @@ function InspireEDContent() {
   const [total, setTotal] = useState(0);
   const [revision, setRevision] = useState(0);
   const [directId, setDirectId] = useState(null);
-  const initialFeedSettled = useRef(false);
-  useBlockingLoading(busy || (loading && (!initialFeedSettled.current || Boolean(directId))));
+  useBlockingLoading(busy);
   const [mine, setMine] = useState(false);
   const [commentTarget, setCommentTarget] = useState(null);
   const [comments, setComments] = useState([]);
@@ -112,7 +111,6 @@ function InspireEDContent() {
       } catch (error) { if (sequence === feedSequence.current && !controller.signal.aborted) setError(error.message); }
       finally {
         if (sequence === feedSequence.current && !controller.signal.aborted) {
-          initialFeedSettled.current = true;
           setLoading(false);
         }
       }

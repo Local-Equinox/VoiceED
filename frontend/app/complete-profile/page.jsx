@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useCallback, useEffect } from "react";
 import { useAuthContext } from "@/context/AuthContext";
 import Link from "next/link";
+import { Footer } from "@/components/shared";
 
 export default function CompleteProfilePage() {
   const pathname = usePathname();
@@ -285,6 +286,7 @@ export default function CompleteProfilePage() {
           <p className="register-text">Need to sign out? <button onClick={logout} style={{ background: "none", border: "none", color: "var(--accent-cyan)", cursor: "pointer" }}>Log out</button></p>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }
