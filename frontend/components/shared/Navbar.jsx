@@ -268,16 +268,18 @@ export function Navbar({ currentPage = '', onSettingsClick }) {
             Contact
           </Link>
         </li>
-        <li>
-          <button
-            type="button"
-            id="settingsBtn"
-            className={`settings-nav-btn ${styles.pill}`}
-            onClick={settings}
-          >
-            Settings
-          </button>
-        </li>
+        {!isLoading && !isLoggedIn && (
+          <li>
+            <button
+              type="button"
+              id="settingsBtn"
+              className={`settings-nav-btn ${styles.pill}`}
+              onClick={settings}
+            >
+              Settings
+            </button>
+          </li>
+        )}
         {authenticated ? (
           <li
             className={styles.dropdown}
