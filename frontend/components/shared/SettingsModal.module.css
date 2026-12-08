@@ -1,0 +1,65 @@
+.swatch {
+  position: relative;
+  cursor: pointer;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch input:focus-visible + .dot {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 5px;
+}
+
+/* Bottom padding leaves room for the selected swatch's label. */
+.swatches {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px 2rem;
+}
+
+.swatch {
+  display: flex;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+
+.dot {
+  width: 100%;
+  height: 100%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--swatch) 80%, #fff), var(--swatch));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--swatch) 55%, transparent);
+  transition: box-shadow 0.15s;
+}
+
+.swatch input:checked + .dot {
+  box-shadow:
+    0 0 0 3px var(--primary-dark),
+    0 0 0 5px var(--swatch),
+    0 0 16px 6px color-mix(in srgb, var(--swatch) 60%, transparent);
+}
+
+/* Hidden visually, not from screen readers, until its swatch is selected. */
+.name {
+  position: absolute;
+  top: calc(100% + 10px);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatch input:checked ~ .name {
+  opacity: 1;
+}

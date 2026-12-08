@@ -156,7 +156,6 @@ body {
 
 /* Keep the themed artwork anchored to the viewport across route changes. */
 body::before {
-  --background-shade: color-mix(in srgb, #000 65%, var(--primary-dark));
   content: '';
   position: fixed;
   inset: 0 0 auto;
@@ -165,11 +164,8 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
-    linear-gradient(
-      color-mix(in srgb, var(--background-shade) 70%, transparent) 0% 38%,
-      color-mix(in srgb, var(--background-shade) 43%, transparent) 82%
-    ),
-    url('/night-cityscape.webp');
+    linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
+    var(--voiceed-background-image, url('/bg.jpg'));
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -409,6 +405,7 @@ body::before {
 }
 
 .purple-theme {
+  --voiceed-background-image: url('/bg-purple.jpg');
   --primary-dark: #1a0033;
   --primary-blue: #330066;
   --accent-cyan: #9933ff;
@@ -422,6 +419,7 @@ body::before {
 }
 
 .red-theme {
+  --voiceed-background-image: url('/bg-red.jpg');
   --primary-dark: #330000;
   --primary-blue: #660000;
   --accent-cyan: #ff3333;
@@ -435,6 +433,7 @@ body::before {
 }
 
 .green-theme {
+  --voiceed-background-image: url('/bg-green.jpg');
   --primary-dark: #003300;
   --primary-blue: #006600;
   --accent-cyan: #33ff33;
@@ -448,6 +447,7 @@ body::before {
 }
 
 .orange-theme {
+  --voiceed-background-image: url('/bg-orange.jpg');
   --primary-dark: #332200;
   --primary-blue: #664400;
   --accent-cyan: #ff9933;
@@ -461,6 +461,7 @@ body::before {
 }
 
 .pink-theme {
+  --voiceed-background-image: url('/bg-pink.jpg');
   --primary-dark: #330033;
   --primary-blue: #660066;
   --accent-cyan: #ff66cc;

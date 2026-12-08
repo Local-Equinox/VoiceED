@@ -7,6 +7,16 @@ import { useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { authFetch } from '@/lib/authFetch';
 import { useState, useEffect, useRef } from 'react';
 import { useAuthContext } from '@/context/AuthContext';
+import styles from './SettingsModal.module.css';
+
+const ACCENTS = [
+  ['blue', 'Blue', '#00d4ff'],
+  ['purple', 'Purple', '#9933ff'],
+  ['red', 'Red', '#ff3333'],
+  ['green', 'Green', '#33ff33'],
+  ['orange', 'Orange', '#ff9933'],
+  ['pink', 'Pink', '#ff66cc'],
+];
 
 export function SettingsModal({ isOpen, onClose }) {
   const { currentUser, updateProfile } = useAuthContext();
@@ -152,116 +162,22 @@ export function SettingsModal({ isOpen, onClose }) {
         <div className="settings-content">
           {error && <p className="error-message" role="alert">{error}</p>}
           <div className="setting-group">
-            <h3>Select Color</h3>
-            <div className="color-options">
-              <label>
-                <input
-                  type="radio"
-                  name="color"
-                  disabled={saving}
-                  value="blue"
-                  checked={selected === 'blue'}
-                  onChange={() => setSelected('blue')}
-                />
-                <span
-                  className="color-preview"
-                  style={{
-                    background: 'linear-gradient(135deg, #0a0a0a, #1a1a2e)',
-                    border: '2px solid #00d4ff',
-                  }}
-                ></span>
-                <span>Blue</span>
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="color"
-                  disabled={saving}
-                  value="purple"
-                  checked={selected === 'purple'}
-                  onChange={() => setSelected('purple')}
-                />
-                <span
-                  className="color-preview"
-                  style={{
-                    background: 'linear-gradient(135deg, #1a0033, #330066)',
-                    border: '2px solid #9933ff',
-                  }}
-                ></span>
-                <span>Purple</span>
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="color"
-                  disabled={saving}
-                  value="red"
-                  checked={selected === 'red'}
-                  onChange={() => setSelected('red')}
-                />
-                <span
-                  className="color-preview"
-                  style={{
-                    background: 'linear-gradient(135deg, #330000, #660000)',
-                    border: '2px solid #ff3333',
-                  }}
-                ></span>
-                <span>Red</span>
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="color"
-                  disabled={saving}
-                  value="green"
-                  checked={selected === 'green'}
-                  onChange={() => setSelected('green')}
-                />
-                <span
-                  className="color-preview"
-                  style={{
-                    background: 'linear-gradient(135deg, #003300, #006600)',
-                    border: '2px solid #33ff33',
-                  }}
-                ></span>
-                <span>Green</span>
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="color"
-                  disabled={saving}
-                  value="orange"
-                  checked={selected === 'orange'}
-                  onChange={() => setSelected('orange')}
-                />
-                <span
-                  className="color-preview"
-                  style={{
-                    background: 'linear-gradient(135deg, #332200, #664400)',
-                    border: '2px solid #ff9933',
-                  }}
-                ></span>
-                <span>Orange</span>
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="color"
-                  disabled={saving}
-                  value="pink"
-                  checked={selected === 'pink'}
-                  onChange={() => setSelected('pink')}
-                />
-                <span
-                  className="color-preview"
-                  style={{
-                    background: 'linear-gradient(135deg, #330033, #660066)',
-                    border: '2px solid #ff66cc',
-                  }}
-                ></span>
-                <span>Pink</span>
-              </label>
+            <h3 id="accent-color-title">Accent color</h3>
+            <div className={styles.swatches} role="radiogroup" aria-labelledby="accent-color-title">
+              {ACCENTS.map(([value, label, color]) => (
+                <label className={styles.swatch} key={value} style={{ '--swatch': color }}>
+                  <input
+                    type="radio"
+                    name="color"
+                    value={value}
+                    disabled={saving}
+                    checked={selected === value}
+                    onChange={() => setSelected(value)}
+                  />
+                  <span className={styles.dot} aria-hidden="true" />
+                  <span className={styles.name}>{label}</span>
+                </label>
+              ))}
             </div>
           </div>
 
