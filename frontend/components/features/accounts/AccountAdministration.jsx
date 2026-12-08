@@ -34,7 +34,7 @@ export default function AccountAdministration({accountId=null}={}){
   const selected=selection?.session===session?selection.value:null, users=data?.session===session?data.value:null, counts=stats?.session===session?stats.value:null;
   const events=activity?.session===session?activity.value:null;
   const [detailPending, setDetailPending] = useState(false);
-  useBlockingLoading(allowed && (saving || detailPending));
+  useBlockingLoading(allowed && saving);
   useEffect(()=>{if(search.trim()===debounced)return;const timer=setTimeout(()=>{setDebounced(search.trim());setFilters(value=>({...value,page:1}));},300);return()=>clearTimeout(timer);},[search,debounced]);
   useEffect(()=>{if(!allowed||accountId)return;const controller=new AbortController();superService.stats({signal:controller.signal}).then(value=>{if(!controller.signal.aborted)setStats({session,value});}).catch(error=>{if(!controller.signal.aborted)setError(error.message);});return()=>controller.abort();},[allowed,session,revision,accountId]);
   useEffect(()=>{if(!allowed||accountId)return;const controller=new AbortController();setData(null);setLoading(true);superService.users({...filters,search:debounced,limit:20,verified:filters.verified===''?undefined:filters.verified==='true',active:filters.active===''?undefined:filters.active==='true'},{signal:controller.signal}).then(value=>{if(!controller.signal.aborted){setData({session,value});if(filters.page>1&&!value.items.length)setFilters(previous=>({...previous,page:Math.max(1,value.total_pages)}));}}).catch(error=>{if(!controller.signal.aborted)setError(error.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});return()=>controller.abort();},[allowed,session,filters.role,filters.active,filters.verified,filters.sort,filters.page,debounced,revision]);
@@ -169,6 +169,7 @@ export default function AccountAdministration({accountId=null}={}){
       </section>
       </>}
       {accountId && error && <p role="alert">{error}</p>}
+      {accountId && detailPending && <LoadingLogo label="Loading account" />}
       {selected && (
         <section className="wellness-card" aria-labelledby="account-review-title">
           <div className="card-body">

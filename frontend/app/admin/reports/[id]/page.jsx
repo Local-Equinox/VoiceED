@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import { LoadingLogo, useBlockingLoading } from '@/components/shared/GlobalLoading';
 import { usePathname, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Navbar, Footer, SettingsModal, UserMenuModal } from '@/components/shared';
@@ -31,7 +31,7 @@ export default function AdminReportDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [updating, setUpdating] = useState(false);
-  useBlockingLoading(allowed && (isLoading || updating));
+  useBlockingLoading(allowed && updating);
 
   const handleUserMenuClick = () => {
     setUserMenuOpen(true);
@@ -137,7 +137,11 @@ export default function AdminReportDetailPage() {
           onUserMenuClick={handleUserMenuClick}
           onSettingsClick={handleSettingsClick}
         />
-        <main className={`dashboard-main ${styles.page}`} aria-busy="true" />
+        <main className={`dashboard-main ${styles.page}`} aria-busy="true">
+          <div className="container">
+            <LoadingLogo label="Loading report" />
+          </div>
+        </main>
         <Footer />
         <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
         <UserMenuModal

@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { useState } from 'react';
 import { ActivityShell } from '@/components/features/wellness/ActivityShell';
 import { useLocalDay, useWellnessStorage } from '@/hooks/useWellnessActivity';
@@ -62,6 +63,9 @@ export function Activity() {
                 <p className="error-message" role="alert">
                   {error || customError}
                 </p>
+              )}
+              {(!ready || !customReady) && !error && !customError && (
+                <LoadingLogo label="Loading daily goals" />
               )}
               <div className="goals-list" id="goalsList">
                 {goals.map((goal) => (

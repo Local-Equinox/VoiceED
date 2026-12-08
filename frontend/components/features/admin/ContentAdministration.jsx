@@ -44,7 +44,7 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
   const [policy, setPolicy] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
-  useBlockingLoading(allowed && (saving || detailLoading));
+  useBlockingLoading(allowed && saving);
   const [confirmation, setConfirmation] = useState(null);
   const [preview, setPreview] = useState(null);
   const savingRef = useRef(false);
@@ -207,6 +207,7 @@ export default function ContentAdministration({kind=null, id=null, historyMode=f
         </>}
         {isDetail && <section className="wellness-card" aria-label="Content review"><div className="card-body">
           {detailError && <p role="alert">{detailError}</p>}
+          {detailLoading && <LoadingLogo label="Loading content" />}
           {visibleDetail && <>
             <h2>{visibleDetail.title}</h2>
             <ReviewFields fields={{

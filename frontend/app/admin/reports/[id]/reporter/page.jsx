@@ -1,7 +1,7 @@
 'use client';
 
 import ReviewFields from '@/components/features/admin/ReviewFields';
-import { useBlockingLoading } from '@/components/shared/GlobalLoading';
+import { LoadingLogo } from '@/components/shared/GlobalLoading';
 import { useEffect, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import { Navbar, Footer } from '@/components/shared';
@@ -22,7 +22,6 @@ export default function ReporterProfilePage() {
   const owner = `${currentUser?.id}:${currentUser?.role}:${id}`;
   const visible = result?.owner === owner ? result : null;
   const loadingProfile = isLoading || (allowed && !visible);
-  useBlockingLoading(allowed && !visible);
   useEffect(() => {
     if (!allowed) return;
     let active = true;
@@ -60,7 +59,9 @@ export default function ReporterProfilePage() {
               <p>Current account information for this report’s linked reporter.</p>
             </div>
           </div>
-          {loadingProfile ? null : !allowed ? (
+          {loadingProfile ? (
+            <LoadingLogo label="Loading reporter profile" />
+          ) : !allowed ? (
             <div className="access-denied">
               <h2>Access Denied</h2>
               <p>Administrator access is required.</p>
